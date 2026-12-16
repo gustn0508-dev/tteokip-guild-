@@ -38,6 +38,7 @@
     _nListeners: [],
     _channel: null,
     _dbChannel: null,
+    _lastFetchOk: false,
     _lastSaveAt: 0,
 
     /* ── 초기화 ── */
@@ -91,6 +92,7 @@
       return this.sb.from('maple_guild_event').select('state').eq('id', id).maybeSingle()
         .then(function (res) {
           if (res.error) throw res.error;
+          self._lastFetchOk = true;
           self._setNet('online');
           return res.data && res.data.state ? res.data.state : null;
         });
@@ -108,6 +110,7 @@
         return list;
       }).catch(function (e) {
         console.warn('roster fetch failed', e && (e.message || e));
+        self._lastFetchOk = false;
         self._setNet('offline');
         return self.members;
       });
@@ -281,7 +284,7 @@
           .on('broadcast', { event: 'roster' }, function () { self.refreshRoster(); })
           .on('broadcast', { event: 'history' }, function () { self.refreshHistory(); })
           .subscribe(function (status) {
-            if (status === 'SUBSCRIBED') self._setNet('online');
+            if (status === 'SUBSCRIBED' && self._lastFetchOk) self._setNet('online');
           });
       } catch (e) {
         console.warn('broadcast channel failed', e);

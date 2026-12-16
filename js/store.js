@@ -31,6 +31,7 @@
     sb: null,
     mode: 'local',        // 'cloud' | 'local'
     net: 'connecting',    // 'online' | 'offline' | 'local'
+    online: 0,            // 지금 접속 중인 사람 수 (0 = 아직 모름)
     members: [],
     history: [],
     _rListeners: [],
@@ -38,6 +39,8 @@
     _nListeners: [],
     _channel: null,
     _dbChannel: null,
+    _onlineChannel: null,
+    _sessionKey: '',
     _lastFetchOk: false,
     _lastSaveAt: 0,
 
@@ -61,22 +64,48 @@
       this.refreshRoster();
       this.refreshHistory();
       this._connect();
+      this._connectPresence();
       this._startPoll();
       return this;
     },
 
-    /* ── 상태 배지 ── */
-    _setNet: function (s) {
-      if (this.net === s) return;
-      this.net = s;
+    /* ── 상태 배지 (실시간 · N명) ── */
+    _paintNet: function () {
       var el = document.getElementById('netBadge');
-      if (el) {
-        if (s === 'online') { el.textContent = '● 실시간 연결'; el.className = 'net-badge on'; }
-        else if (s === 'connecting') { el.textContent = '○ 연결 중…'; el.className = 'net-badge off'; }
-        else if (s === 'local') { el.textContent = '⚠ 로컬 모드'; el.className = 'net-badge err'; }
-        else { el.textContent = '⚠ 오프라인'; el.className = 'net-badge off'; }
+      if (!el) return;
+      var s = this.net;
+      if (s === 'online') {
+        if (this.online > 0) {
+          el.textContent = '● 실시간 · ' + this.online + '명';
+          el.title = '지금 떡잎.GG에 접속 중인 사람 ' + this.online + '명';
+        } else {
+          el.textContent = '● 실시간 연결';
+          el.title = '실시간 연결 상태';
+        }
+        el.className = 'net-badge on';
+      } else if (s === 'connecting') {
+        el.textContent = '○ 연결 중…'; el.className = 'net-badge off'; el.title = '실시간 연결 상태';
+      } else if (s === 'local') {
+        el.textContent = '⚠ 로컬 모드'; el.className = 'net-badge err'; el.title = '실시간 연결 상태';
+      } else {
+        el.textContent = '⚠ 오프라인'; el.className = 'net-badge off'; el.title = '실시간 연결 상태';
       }
+    },
+
+    _setNet: function (s) {
+      var changed = this.net !== s;
+      this.net = s;
+      this._paintNet();
+      if (!changed) return;
       this._nListeners.forEach(function (fn) { try { fn(s); } catch (_) {} });
+    },
+
+    /* 접속자 수 반영 (0 = 모름 → 기존 '실시간 연결' 표시 유지) */
+    _setOnline: function (n) {
+      var c = Math.max(0, Number(n) || 0);
+      if (this.online === c) return;
+      this.online = c;
+      if (this.net === 'online') this._paintNet();
     },
 
     onNet: function (fn) { this._nListeners.push(fn); },
@@ -301,6 +330,48 @@
         this._dbChannel.subscribe();
       } catch (e) {
         console.warn('postgres_changes channel failed', e);
+      }
+    },
+
+    /* ── 동접자 수 (Realtime Presence) ── */
+    sessionKey: function () {
+      if (this._sessionKey) return this._sessionKey;
+      var k = '';
+      try { k = sessionStorage.getItem('tg_session_key') || ''; } catch (_) {}
+      if (!k) {
+        k = TG.uid('s');
+        try { sessionStorage.setItem('tg_session_key', k); } catch (_) {}
+      }
+      this._sessionKey = k;
+      return k;
+    },
+
+    _connectPresence: function () {
+      if (!this.sb) return;
+      var self = this;
+      try {
+        this._onlineChannel = this.sb.channel('tteokip-guild-online', {
+          config: { presence: { key: this.sessionKey() } }
+        });
+        this._onlineChannel
+          .on('presence', { event: 'sync' }, function () {
+            var st = {};
+            try { st = self._onlineChannel.presenceState() || {}; } catch (_) { st = {}; }
+            var n = Object.keys(st).length;
+            if (n > 0) {
+              self._setOnline(n);
+              if (self.net === 'connecting') self._setNet('online');
+            }
+          })
+          .subscribe(function (status) {
+            if (status === 'SUBSCRIBED') {
+              try { self._onlineChannel.track({ online_at: new Date().toISOString() }); } catch (_) {}
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              self._setOnline(0);
+            }
+          });
+      } catch (e) {
+        console.warn('presence channel failed', e);
       }
     },
 

@@ -223,6 +223,7 @@ textarea{resize:vertical;min-height:96px;line-height:1.6;font-size:13px}
 .member-card::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,var(--purple),transparent)}
 .member-card.role-master::before{background:linear-gradient(180deg,var(--gold2),var(--gold))}
 .member-card.role-submaster::before{background:linear-gradient(180deg,#c4b5fd,var(--purple))}
+.member-card.role-officer::before{background:linear-gradient(180deg,#67e8f9,#06b6d4)}
 .member-card.mine{box-shadow:0 0 0 1px rgba(52,211,153,.5),var(--shadow)}
 @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 .mc-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}
@@ -257,6 +258,7 @@ textarea{resize:vertical;min-height:96px;line-height:1.6;font-size:13px}
 .role-tag{font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:999px}
 .role-tag.master{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231a05}
 .role-tag.submaster{background:rgba(167,139,250,.2);color:#ddd6fe;border:1px solid rgba(167,139,250,.4)}
+.role-tag.officer{background:rgba(34,211,238,.18);color:#a5f3fc;border:1px solid rgba(34,211,238,.38)}
 
 /* ── picker ── */
 .picker-card{padding:14px}

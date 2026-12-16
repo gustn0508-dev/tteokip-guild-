@@ -112,7 +112,7 @@
       els.clearPinWrap.hidden = true;
       return;
     }
-    var roleTxt = m.role === 'master' ? ' 👑' : m.role === 'submaster' ? ' ⭐' : '';
+    var roleTxt = m.role === 'master' ? ' 👑' : m.role === 'submaster' ? ' ⭐' : m.role === 'officer' ? ' 🛡️' : '';
     setStatus('등록됨: ' + m.mainName + roleTxt + ' · 본캐 1 + 부캐 ' + m.subs.length + ' · ' + TG.fmtAgo(m.upd || m.ts));
     els.clearPinWrap.hidden = !m.pinHash;
     els.clearPinChk.checked = false;

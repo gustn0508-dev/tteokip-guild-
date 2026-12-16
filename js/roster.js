@@ -52,9 +52,10 @@
   function cardHtml(m) {
     var ql = query.toLowerCase();
     var mine = store.myUid() === m.uid;
-    var roleCls = m.role === 'master' ? ' master' : m.role === 'submaster' ? ' submaster' : '';
-    var roleTag = m.role === 'master' ? '<span class="role-tag master">👑 길드마스터</span>'
-      : m.role === 'submaster' ? '<span class="role-tag submaster">⭐ 부길드마스터</span>' : '';
+    var roleCls = m.role === 'master' ? ' master' : m.role === 'submaster' ? ' submaster' : m.role === 'officer' ? ' officer' : '';
+    var roleTag = m.role === 'master' ? '<span class="role-tag master">👑 길마</span>'
+      : m.role === 'submaster' ? '<span class="role-tag submaster">⭐ 부길마</span>'
+      : m.role === 'officer' ? '<span class="role-tag officer">🛡️ 간부</span>' : '';
 
     var subsHtml = '';
     if (m.subs.length) {
@@ -133,7 +134,7 @@
     lines.push('👥 길드원 ' + list.length + '명 · 캐릭터 ' + chars + '개');
     lines.push('');
     list.forEach(function (m) {
-      var role = m.role === 'master' ? ' [길드마스터]' : m.role === 'submaster' ? ' [부길드마스터]' : '';
+      var role = m.role === 'master' ? ' [길마]' : m.role === 'submaster' ? ' [부길마]' : m.role === 'officer' ? ' [간부]' : '';
       lines.push('👑 ' + m.mainName + ' (' + TG.jobName(m.mainJob) + ')' + role);
       m.subs.forEach(function (s, i) {
         var last = i === m.subs.length - 1;

@@ -34,7 +34,7 @@ TG.job = function (val) {
   for (var i = 0; i < TG.JOBS.length; i++) if (TG.JOBS[i].id === s) return TG.JOBS[i];
   var low = s.toLowerCase();
   var cls = 'etc';
-  if (/도적|나로|나이트로드|섀도|듀블|나워|팬텀|카데|호영/.test(low)) cls = 'thief';
+  if (/도적|나로|나이트로드|섀도|듀얼|듀블|나워|팬텀|카데|호영/.test(low)) cls = 'thief';
   else if (/법사|마법|불독|썬콜|비숍|아크메이지|플위|에반|배메|루미|키네|라라/.test(low)) cls = 'mage';
   else if (/궁수|보마|보우|신궁|윈브|메르|와헌|패파|카인/.test(low)) cls = 'archer';
   else if (/해적|바이퍼|캡틴|스커|메카|캐논|엔버|은월|아크/.test(low)) cls = 'pirate';

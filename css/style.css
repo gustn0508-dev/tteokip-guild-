@@ -259,6 +259,10 @@ textarea{resize:vertical;min-height:96px;line-height:1.6;font-size:13px}
 .role-tag.master{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231a05}
 .role-tag.submaster{background:rgba(167,139,250,.2);color:#ddd6fe;border:1px solid rgba(167,139,250,.4)}
 .role-tag.officer{background:rgba(34,211,238,.18);color:#a5f3fc;border:1px solid rgba(34,211,238,.38)}
+.role-tag.member-ex{background:rgba(148,163,184,.14);color:#94a3b8;border:1px solid rgba(148,163,184,.28)}
+.color-legend{display:flex;flex-direction:column;gap:6px;padding:9px 11px;margin-bottom:10px;border-radius:12px;background:rgba(15,23,42,.65);border:1px solid var(--line)}
+.legend-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.legend-lbl{font-size:11px;font-weight:800;color:var(--muted);margin-right:2px}
 
 /* ── picker ── */
 .picker-card{padding:14px}

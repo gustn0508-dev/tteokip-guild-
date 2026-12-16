@@ -121,7 +121,7 @@
       return;
     }
     var anchor = jobPick.target.getBoundingClientRect();
-    var w = Math.min(340, vw - 20);
+    var w = Math.min(360, vw - 20);
     jobPick.box.style.width = w + 'px';
     var h = jobPick.box.offsetHeight || 320;
     var top = anchor.bottom + 8;

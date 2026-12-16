@@ -503,7 +503,7 @@ canvas{max-width:100%;height:auto;touch-action:manipulation}
 .jobpick[hidden]{display:none !important}
 .jobpick-back{position:absolute;inset:0;background:rgba(3,6,12,.5);backdrop-filter:blur(2px)}
 .jobpick-box{
-  position:absolute;left:10px;top:90px;width:min(340px,calc(100vw - 20px));
+  position:absolute;left:10px;top:90px;width:min(360px,calc(100vw - 20px));
   max-height:min(74vh,540px);overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding:12px;border-radius:16px;
   background:linear-gradient(180deg,#182136,#0e1421);border:1px solid rgba(246,196,83,.3);

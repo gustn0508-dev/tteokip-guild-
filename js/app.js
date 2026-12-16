@@ -23,6 +23,7 @@
     if (name === 'history' && TG.historyTab) TG.historyTab.render();
     if (name === 'register' && TG.register) TG.register.refreshStatus();
   }
+  TG.showTab = showTab;
 
   function initSfx() {
     var btn = document.getElementById('sfxBtn');

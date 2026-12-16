@@ -273,6 +273,9 @@
           els.saveHint.textContent = '✅ ' + TG.fmtTime(Date.now()) + ' 저장 완료';
           TG.toast('명단에 저장했어요! 길드원 모두에게 보여요', 'good');
           TG.sfx.win();
+          setTimeout(function () {
+            if (typeof TG.showTab === 'function') TG.showTab('roster');
+          }, 350);
         });
       }).catch(function (e) {
         console.warn('save failed', e);

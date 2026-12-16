@@ -141,7 +141,7 @@
           subs: Array.isArray(m.subs) ? m.subs.filter(function (s) { return s && s.name; }).slice(0, 60).map(function (s) {
             return { name: String(s.name).slice(0, 24), job: s.job || 'etc' };
           }) : [],
-          role: m.role === 'master' || m.role === 'submaster' ? m.role : 'member',
+          role: m.role === 'master' || m.role === 'submaster' || m.role === 'officer' ? m.role : 'member',
           pinHash: typeof m.pinHash === 'string' ? m.pinHash : '',
           ts: Number(m.ts) || 0,
           upd: Number(m.upd) || Number(m.ts) || 0

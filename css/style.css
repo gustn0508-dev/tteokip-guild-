@@ -195,7 +195,7 @@ textarea{resize:vertical;min-height:96px;line-height:1.6;font-size:13px}
 }
 
 /* ── stats ── */
-.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{
   background:linear-gradient(180deg,rgba(167,139,250,.12),rgba(20,26,42,.6));
   border:1px solid var(--line);border-radius:13px;padding:11px 8px;text-align:center;

@@ -36,17 +36,13 @@
 
   function stats() {
     var members = store.members;
-    var chars = 0, subs = 0, jobs = {};
+    var subs = 0;
     members.forEach(function (m) {
-      chars += 1 + m.subs.length;
       subs += m.subs.length;
-      jobs[m.mainJob || 'etc'] = 1;
-      m.subs.forEach(function (s) { jobs[s.job || 'etc'] = 1; });
     });
     els.statMembers.textContent = members.length;
-    els.statChars.textContent = chars;
+    if (els.statMains) els.statMains.textContent = members.length;
     els.statSubs.textContent = subs;
-    els.statJobs.textContent = Object.keys(jobs).length;
   }
 
   function cardHtml(m) {
@@ -147,9 +143,8 @@
   function init() {
     els.rosterList = $('rosterList');
     els.statMembers = $('statMembers');
-    els.statChars = $('statChars');
+    els.statMains = $('statMains');
     els.statSubs = $('statSubs');
-    els.statJobs = $('statJobs');
     els.searchInput = $('searchInput');
     els.searchClear = $('searchClear');
     els.sortSel = $('sortSel');

@@ -1,0 +1,350 @@
+/* ═══════════════════════════════════════════
+   register.js — 내 캐릭터 등록 / 수정 (본캐 + 부캐 20칸)
+   ═══════════════════════════════════════════ */
+(function () {
+  var TG = window.TG;
+  var store = TG.store;
+
+  var DEFAULT_SUBS = 20;
+  var MAX_SUBS = 40;
+
+  var els = {};
+  var saving = false;
+  var editingUid = '';
+
+  function $(id) { return document.getElementById(id); }
+
+  function jobOptions(selected) {
+    return TG.JOBS.map(function (j) {
+      return '<option value="' + j.id + '"' + (j.id === selected ? ' selected' : '') + '>' +
+        j.emoji + ' ' + j.name + '</option>';
+    }).join('');
+  }
+
+  function makeSubRow(idx, data) {
+    var row = document.createElement('div');
+    row.className = 'sub-row';
+    row.innerHTML =
+      '<span class="idx">' + idx + '</span>' +
+      '<input class="sub-name" type="text" maxlength="20" placeholder="부캐 닉네임" autocomplete="off" spellcheck="false">' +
+      '<select class="sub-job">' + jobOptions((data && data.job) || 'warrior') + '</select>' +
+      '<button type="button" class="row-del" title="이 칸 비우기">✕</button>';
+    var nameEl = row.querySelector('.sub-name');
+    var jobEl = row.querySelector('.sub-job');
+    if (data && data.name) {
+      nameEl.value = data.name;
+      row.classList.add('filled');
+    }
+    nameEl.addEventListener('input', function () {
+      row.classList.toggle('filled', !!nameEl.value.trim());
+      updateCount();
+    });
+    row.querySelector('.row-del').addEventListener('click', function () {
+      nameEl.value = '';
+      jobEl.value = 'warrior';
+      row.classList.remove('filled');
+      updateCount();
+      nameEl.focus();
+    });
+    return row;
+  }
+
+  function addRow(data) {
+    if (els.subList.children.length >= MAX_SUBS) {
+      TG.toast('부캐 칸은 최대 ' + MAX_SUBS + '개까지 만들 수 있어요', 'bad');
+      return;
+    }
+    els.subList.appendChild(makeSubRow(els.subList.children.length + 1, data));
+    renumber();
+    updateCount();
+  }
+
+  function renumber() {
+    var rows = els.subList.querySelectorAll('.sub-row');
+    for (var i = 0; i < rows.length; i++) rows[i].querySelector('.idx').textContent = i + 1;
+  }
+
+  function updateCount() {
+    var rows = els.subList.querySelectorAll('.sub-row');
+    var filled = collectSubs().length;
+    els.subCount.textContent = filled + '명 입력 · ' + rows.length + '칸';
+  }
+
+  function collectSubs() {
+    var out = [];
+    var rows = els.subList.querySelectorAll('.sub-row');
+    for (var i = 0; i < rows.length; i++) {
+      var name = rows[i].querySelector('.sub-name').value.trim();
+      if (!name) continue;
+      out.push({ name: name, job: rows[i].querySelector('.sub-job').value });
+    }
+    return out;
+  }
+
+  function buildRows(subs) {
+    els.subList.innerHTML = '';
+    var list = subs && subs.length ? subs.slice() : [];
+    var total = Math.max(DEFAULT_SUBS, list.length);
+    for (var i = 0; i < total; i++) els.subList.appendChild(makeSubRow(i + 1, list[i] || null));
+    renumber();
+    updateCount();
+  }
+
+  function setStatus(text, cls) {
+    els.myStatus.textContent = text;
+    els.myStatus.className = 'hint' + (cls ? ' ' + cls : '');
+  }
+
+  function refreshStatus() {
+    var uid = store.myUid();
+    var m = uid ? store.findMember(uid) : null;
+    if (!m) {
+      setStatus('아직 등록 안 됨');
+      els.clearPinWrap.hidden = true;
+      return;
+    }
+    var roleTxt = m.role === 'master' ? ' 👑' : m.role === 'submaster' ? ' ⭐' : '';
+    setStatus('등록됨: ' + m.mainName + roleTxt + ' · 본캐 1 + 부캐 ' + m.subs.length + ' · ' + TG.fmtAgo(m.upd || m.ts));
+    els.clearPinWrap.hidden = !m.pinHash;
+    els.clearPinChk.checked = false;
+  }
+
+  function fillForm(m) {
+    editingUid = m ? m.uid : '';
+    els.mainName.value = m ? m.mainName : '';
+    els.mainJob.value = m ? (m.mainJob || 'etc') : 'warrior';
+    els.roleSel.value = m ? (m.role || 'member') : 'member';
+    els.pinInput.value = '';
+    els.pinInput.placeholder = m && m.pinHash ? '새 PIN을 넣으면 바뀌어요 (비우면 유지)' : '비우면 누구나 수정 가능';
+    els.clearPinWrap.hidden = !(m && m.pinHash);
+    els.clearPinChk.checked = false;
+    buildRows(m ? m.subs : []);
+    els.deleteBtn.disabled = !m;
+  }
+
+  function clearForm() {
+    editingUid = '';
+    els.mainName.value = '';
+    els.mainJob.value = 'warrior';
+    els.roleSel.value = 'member';
+    els.pinInput.value = '';
+    els.pinInput.placeholder = '비우면 누구나 수정 가능';
+    els.clearPinWrap.hidden = true;
+    els.clearPinChk.checked = false;
+    buildRows([]);
+    els.deleteBtn.disabled = true;
+    els.saveHint.textContent = '';
+  }
+
+  /* ── PIN 확인 ── */
+  TG.verifyPin = function (member) {
+    if (!member) return Promise.resolve(false);
+    if (!member.pinHash) return Promise.resolve(true);
+    if (store.ownHas(member.uid)) return Promise.resolve(true);
+
+    function ask(msg) {
+      return TG.modal({
+        title: '🔒 PIN 입력', message: msg,
+        input: true, password: true, maxLength: 4, okText: '확인', placeholder: '••••'
+      }).then(function (r) {
+        if (!r.ok) return false;
+        if (!/^\d{4}$/.test(r.value)) {
+          TG.toast('PIN은 숫자 4자리예요', 'bad');
+          return ask('4자리 숫자를 넣어 주세요.');
+        }
+        return TG.hashPin(r.value).then(function (h) {
+          if (h === member.pinHash) { store.ownAdd(member.uid); return true; }
+          return ask('PIN이 맞지 않아요. 다시 넣어 주세요.');
+        });
+      });
+    }
+    return ask('“' + member.mainName + '” 님의 항목은 PIN으로 잠겨 있어요.\n4자리 PIN을 넣어 주세요.');
+  };
+
+  /* ── 다른 사람 항목 불러오기(명단 탭에서 수정 누를 때) ── */
+  TG.loadMemberIntoForm = function (uid) {
+    var m = store.findMember(uid);
+    if (!m) { TG.toast('항목을 찾을 수 없어요', 'bad'); return; }
+    TG.verifyPin(m).then(function (ok) {
+      if (!ok) return;
+      fillForm(m);
+      store.setMyUid(m.uid);
+      refreshStatus();
+      els.saveHint.textContent = '✏️ “' + m.mainName + '” 항목을 불러왔어요. 고친 뒤 저장을 눌러 주세요.';
+      TG.app.showTab('register');
+      TG.scrollTop();
+    });
+  };
+
+  TG.deleteMemberFromForm = function (uid) {
+    var m = store.findMember(uid);
+    if (!m) return Promise.resolve(false);
+    return TG.verifyPin(m).then(function (ok) {
+      if (!ok) return false;
+      return TG.modal({
+        title: '🗑 명단에서 삭제',
+        message: '“' + m.mainName + '” 님의 본캐와 부캐 ' + m.subs.length + '개를 명단에서 지울까요?\n지우면 되돌릴 수 없어요.',
+        okText: '삭제', danger: true
+      }).then(function (r) {
+        if (!r.ok) return false;
+        return store.removeMember(uid).then(function () {
+          store.ownRemove(uid);
+          if (editingUid === uid) clearForm();
+          refreshStatus();
+          TG.toast('명단에서 삭제했어요');
+          return true;
+        }).catch(function (e) {
+          console.warn(e);
+          TG.toast('삭제 실패: ' + ((e && e.message) || '연결을 확인해 주세요'), 'bad');
+          return false;
+        });
+      });
+    });
+  };
+
+  /* ── 저장 ── */
+  function save() {
+    if (saving) return;
+    var mainName = els.mainName.value.trim();
+    if (!mainName) {
+      TG.toast('본캐 닉네임을 적어 주세요', 'bad');
+      els.mainName.focus();
+      return;
+    }
+    var subs = collectSubs();
+    var seen = {};
+    for (var i = 0; i < subs.length; i++) {
+      if (seen[subs[i].name]) {
+        TG.toast('부캐 닉네임 “' + subs[i].name + '” 이 두 번 들어 있어요', 'bad');
+        return;
+      }
+      seen[subs[i].name] = 1;
+    }
+    if (seen[mainName]) {
+      TG.toast('본캐 닉네임이 부캐 칸에도 들어 있어요. 부캐 칸에서 빼 주세요', 'bad');
+      return;
+    }
+
+    var pin = els.pinInput.value.trim();
+    if (pin && !/^\d{4}$/.test(pin)) {
+      TG.toast('PIN은 숫자 4자리로 넣어 주세요', 'bad');
+      els.pinInput.focus();
+      return;
+    }
+
+    var existing = editingUid ? store.findMember(editingUid) : null;
+    var uid = existing ? existing.uid : TG.uid('m');
+
+    var pinHashP;
+    if (els.clearPinChk.checked && !pin) pinHashP = Promise.resolve('');
+    else if (pin) pinHashP = TG.hashPin(pin);
+    else pinHashP = Promise.resolve(existing ? existing.pinHash : '');
+
+    saving = true;
+    els.saveBtn.disabled = true;
+    els.saveBtn.textContent = '⏳ 저장 중…';
+
+    function write() {
+      pinHashP.then(function (pinHash) {
+        var member = {
+          uid: uid,
+          mainName: mainName,
+          mainJob: els.mainJob.value,
+          subs: subs,
+          role: els.roleSel.value,
+          pinHash: pinHash,
+          ts: existing ? (existing.ts || Date.now()) : Date.now(),
+          upd: Date.now()
+        };
+        return store.saveMember(member).then(function () {
+          store.setMyUid(uid);
+          store.ownAdd(uid);
+          editingUid = uid;
+          refreshStatus();
+          els.saveHint.textContent = '✅ ' + TG.fmtTime(Date.now()) + ' 저장 완료';
+          TG.toast('명단에 저장했어요! 길드원 모두에게 보여요', 'good');
+          TG.sfx.win();
+        });
+      }).catch(function (e) {
+        console.warn('save failed', e);
+        TG.toast('저장 실패: ' + ((e && e.message) || '연결을 확인해 주세요'), 'bad');
+      }).then(function () {
+        saving = false;
+        els.saveBtn.disabled = false;
+        els.saveBtn.textContent = '💾 명단에 등록 / 수정';
+      });
+    }
+
+    /* 같은 본캐가 이미 있으면 한 번 물어보기 */
+    var dup = store.members.filter(function (m) {
+      return m.mainName === mainName && (!existing || m.uid !== existing.uid);
+    })[0];
+    if (dup) {
+      TG.modal({
+        title: '이미 등록된 본캐',
+        message: '“' + mainName + '” 본캐가 이미 명단에 있어요.\n같은 사람이면 “길드원 명단”에서 ✏️ 수정을 눌러 주세요.\n그래도 새로 등록할까요?',
+        okText: '새로 등록'
+      }).then(function (r) {
+        if (r.ok) write();
+        else { saving = false; els.saveBtn.disabled = false; els.saveBtn.textContent = '💾 명단에 등록 / 수정'; }
+      });
+    } else {
+      write();
+    }
+  }
+
+  /* ── 초기화 ── */
+  function init() {
+    els.mainName = $('mainName');
+    els.mainJob = $('mainJob');
+    els.roleSel = $('roleSel');
+    els.pinInput = $('pinInput');
+    els.clearPinWrap = $('clearPinWrap');
+    els.clearPinChk = $('clearPinChk');
+    els.subList = $('subList');
+    els.subCount = $('subCount');
+    els.saveBtn = $('saveBtn');
+    els.resetBtn = $('resetBtn');
+    els.deleteBtn = $('deleteBtn');
+    els.addSubBtn = $('addSubBtn');
+    els.myStatus = $('myStatus');
+    els.saveHint = $('saveHint');
+
+    els.mainJob.innerHTML = jobOptions('warrior');
+    buildRows([]);
+
+    els.addSubBtn.addEventListener('click', function () { addRow(null); });
+    els.saveBtn.addEventListener('click', save);
+    els.resetBtn.addEventListener('click', function () {
+      clearForm();
+      TG.toast('입력 칸을 비웠어요 (명단은 그대로)');
+    });
+    els.deleteBtn.addEventListener('click', function () {
+      var uid = editingUid || store.myUid();
+      if (!uid) return;
+      TG.deleteMemberFromForm(uid).then(function () { refreshStatus(); });
+    });
+    els.mainName.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); els.mainJob.focus(); }
+    });
+
+    store.onRoster(function () {
+      refreshStatus();
+      if (!editingUid) {
+        var uid = store.myUid();
+        if (uid && store.findMember(uid) && !els.mainName.value) {
+          fillForm(store.findMember(uid));
+        }
+      }
+    });
+
+    /* 내 항목 자동 불러오기 */
+    var uid = store.myUid();
+    var mine = uid ? store.findMember(uid) : null;
+    if (mine) fillForm(mine);
+    else { clearForm(); }
+    refreshStatus();
+  }
+
+  TG.register = { init: init, refreshStatus: refreshStatus, fillForm: fillForm, clearForm: clearForm };
+})();

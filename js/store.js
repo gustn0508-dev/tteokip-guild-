@@ -1,0 +1,330 @@
+/* ═══════════════════════════════════════════
+   store.js — Supabase 실시간 명단/기록 저장소
+   ─ maple_guild_event id=200 (명단) / id=201 (기록)
+   ═══════════════════════════════════════════ */
+(function () {
+  var TG = window.TG;
+
+  var LS = {
+    members: 'tg_roster_cache_v1',
+    history: 'tg_history_cache_v1',
+    myUid: 'tg_my_uid_v1',
+    owned: 'tg_owned_v1',
+    sel: 'tg_sel_v1',
+    subs: 'tg_include_subs_v1'
+  };
+  TG.LS = LS;
+
+  function readLS(key, dflt) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw == null) return dflt;
+      var v = JSON.parse(raw);
+      return v == null ? dflt : v;
+    } catch (_) { return dflt; }
+  }
+  function writeLS(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  var store = {
+    sb: null,
+    mode: 'local',        // 'cloud' | 'local'
+    net: 'connecting',    // 'online' | 'offline' | 'local'
+    members: [],
+    history: [],
+    _rListeners: [],
+    _hListeners: [],
+    _nListeners: [],
+    _channel: null,
+    _dbChannel: null,
+    _lastSaveAt: 0,
+
+    /* ── 초기화 ── */
+    init: function () {
+      try {
+        if (window.supabase && window.supabase.createClient) {
+          this.sb = window.supabase.createClient(TG.SB_URL, TG.SB_KEY);
+          this.mode = 'cloud';
+        }
+      } catch (e) {
+        console.warn('supabase init failed', e);
+      }
+      this.members = readLS(LS.members, []) || [];
+      this.history = readLS(LS.history, []) || [];
+      if (!Array.isArray(this.members)) this.members = [];
+      if (!Array.isArray(this.history)) this.history = [];
+      this._emitRoster();
+      this._emitHistory();
+      this._setNet(this.mode === 'cloud' ? 'connecting' : 'local');
+      this.refreshRoster();
+      this.refreshHistory();
+      this._connect();
+      this._startPoll();
+      return this;
+    },
+
+    /* ── 상태 배지 ── */
+    _setNet: function (s) {
+      if (this.net === s) return;
+      this.net = s;
+      var el = document.getElementById('netBadge');
+      if (el) {
+        if (s === 'online') { el.textContent = '● 실시간 연결'; el.className = 'net-badge on'; }
+        else if (s === 'connecting') { el.textContent = '○ 연결 중…'; el.className = 'net-badge off'; }
+        else if (s === 'local') { el.textContent = '⚠ 로컬 모드'; el.className = 'net-badge err'; }
+        else { el.textContent = '⚠ 오프라인'; el.className = 'net-badge off'; }
+      }
+      this._nListeners.forEach(function (fn) { try { fn(s); } catch (_) {} });
+    },
+
+    onNet: function (fn) { this._nListeners.push(fn); },
+    onRoster: function (fn) { this._rListeners.push(fn); },
+    onHistory: function (fn) { this._hListeners.push(fn); },
+    _emitRoster: function () { var m = this.members; this._rListeners.forEach(function (fn) { try { fn(m); } catch (_) {} }); },
+    _emitHistory: function () { var h = this.history; this._hListeners.forEach(function (fn) { try { fn(h); } catch (_) {} }); },
+
+    /* ── 읽기 ── */
+    _fetchState: function (id) {
+      var self = this;
+      if (!this.sb) return Promise.reject(new Error('no supabase'));
+      return this.sb.from('maple_guild_event').select('state').eq('id', id).maybeSingle()
+        .then(function (res) {
+          if (res.error) throw res.error;
+          self._setNet('online');
+          return res.data && res.data.state ? res.data.state : null;
+        });
+    },
+
+    refreshRoster: function () {
+      var self = this;
+      if (!this.sb) { this._setNet('local'); return Promise.resolve(this.members); }
+      return this._fetchState(TG.ROSTER_ID).then(function (st) {
+        var list = st && Array.isArray(st.members) ? st.members : [];
+        list = self._clean(list);
+        self.members = list;
+        writeLS(LS.members, list);
+        self._emitRoster();
+        return list;
+      }).catch(function (e) {
+        console.warn('roster fetch failed', e && (e.message || e));
+        self._setNet('offline');
+        return self.members;
+      });
+    },
+
+    refreshHistory: function () {
+      var self = this;
+      if (!this.sb) return Promise.resolve(this.history);
+      return this._fetchState(TG.HISTORY_ID).then(function (st) {
+        var items = st && Array.isArray(st.items) ? st.items : [];
+        self.history = items.slice(0, 200);
+        writeLS(LS.history, self.history);
+        self._emitHistory();
+        return self.history;
+      }).catch(function (e) {
+        console.warn('history fetch failed', e && (e.message || e));
+        return self.history;
+      });
+    },
+
+    /* 형식이 깨진 항목 방어 */
+    _clean: function (list) {
+      return (list || []).filter(function (m) { return m && m.uid && m.mainName; }).map(function (m) {
+        return {
+          uid: String(m.uid),
+          mainName: String(m.mainName).slice(0, 24),
+          mainJob: m.mainJob || 'etc',
+          subs: Array.isArray(m.subs) ? m.subs.filter(function (s) { return s && s.name; }).slice(0, 60).map(function (s) {
+            return { name: String(s.name).slice(0, 24), job: s.job || 'etc' };
+          }) : [],
+          role: m.role === 'master' || m.role === 'submaster' ? m.role : 'member',
+          pinHash: typeof m.pinHash === 'string' ? m.pinHash : '',
+          ts: Number(m.ts) || 0,
+          upd: Number(m.upd) || Number(m.ts) || 0
+        };
+      });
+    },
+
+    /* ── 쓰기: 명단 ── */
+    _writeRoster: function (list) {
+      var self = this;
+      this.members = list;
+      writeLS(LS.members, list);
+      this._emitRoster();
+      if (!this.sb) { this._setNet('local'); return Promise.resolve(list); }
+      return this.sb.from('maple_guild_event').upsert({
+        id: TG.ROSTER_ID,
+        state: { members: list, updatedAt: new Date().toISOString() },
+        updated_at: new Date().toISOString()
+      }).then(function (res) {
+        if (res.error) throw res.error;
+        self._setNet('online');
+        self._broadcast('roster', { n: list.length });
+        return list;
+      });
+    },
+
+    saveMember: function (member) {
+      var self = this;
+      var baseP;
+      if (this.sb) {
+        baseP = this._fetchState(TG.ROSTER_ID).then(function (st) {
+          return st && Array.isArray(st.members) ? self._clean(st.members) : self.members.slice();
+        }).catch(function () { return self.members.slice(); });
+      } else {
+        baseP = Promise.resolve(this.members.slice());
+      }
+      return baseP.then(function (base) {
+        var list = base.slice();
+        var idx = -1;
+        for (var i = 0; i < list.length; i++) if (list[i].uid === member.uid) { idx = i; break; }
+        if (idx >= 0) list[idx] = member; else list.push(member);
+        return self._writeRoster(list).then(function () { return list; });
+      });
+    },
+
+    removeMember: function (uid) {
+      var self = this;
+      var baseP;
+      if (this.sb) {
+        baseP = this._fetchState(TG.ROSTER_ID).then(function (st) {
+          return st && Array.isArray(st.members) ? self._clean(st.members) : self.members.slice();
+        }).catch(function () { return self.members.slice(); });
+      } else {
+        baseP = Promise.resolve(this.members.slice());
+      }
+      return baseP.then(function (base) {
+        var list = base.filter(function (m) { return m.uid !== uid; });
+        return self._writeRoster(list).then(function () { return list; });
+      });
+    },
+
+    findMember: function (uid) {
+      for (var i = 0; i < this.members.length; i++) if (this.members[i].uid === uid) return this.members[i];
+      return null;
+    },
+
+    /* ── 쓰기: 기록 ── */
+    addHistory: function (entry) {
+      var self = this;
+      var baseP;
+      if (this.sb) {
+        baseP = this._fetchState(TG.HISTORY_ID).then(function (st) {
+          return st && Array.isArray(st.items) ? st.items.slice() : self.history.slice();
+        }).catch(function () { return self.history.slice(); });
+      } else {
+        baseP = Promise.resolve(this.history.slice());
+      }
+      return baseP.then(function (base) {
+        base.unshift(entry);
+        var list = base.slice(0, 150);
+        self.history = list;
+        writeLS(LS.history, list);
+        self._emitHistory();
+        if (!self.sb) return list;
+        return self.sb.from('maple_guild_event').upsert({
+          id: TG.HISTORY_ID,
+          state: { items: list, updatedAt: new Date().toISOString() },
+          updated_at: new Date().toISOString()
+        }).then(function (res) {
+          if (res.error) throw res.error;
+          self._broadcast('history', {});
+          return list;
+        });
+      });
+    },
+
+    removeHistory: function (id) {
+      var self = this;
+      var list = this.history.filter(function (h) { return h.id !== id; });
+      this.history = list;
+      writeLS(LS.history, list);
+      this._emitHistory();
+      if (!this.sb) return Promise.resolve(list);
+      return this.sb.from('maple_guild_event').upsert({
+        id: TG.HISTORY_ID, state: { items: list }, updated_at: new Date().toISOString()
+      }).then(function (res) {
+        if (res.error) throw res.error;
+        self._broadcast('history', {});
+        return list;
+      });
+    },
+
+    clearHistory: function () {
+      var self = this;
+      this.history = [];
+      writeLS(LS.history, []);
+      this._emitHistory();
+      if (!this.sb) return Promise.resolve([]);
+      return this.sb.from('maple_guild_event').upsert({
+        id: TG.HISTORY_ID, state: { items: [] }, updated_at: new Date().toISOString()
+      }).then(function (res) {
+        if (res.error) throw res.error;
+        self._broadcast('history', {});
+        return [];
+      });
+    },
+
+    /* ── 실시간 ── */
+    _broadcast: function (event, payload) {
+      if (!this._channel) return;
+      try { this._channel.send({ type: 'broadcast', event: event, payload: payload || {} }); } catch (_) {}
+    },
+
+    _connect: function () {
+      if (!this.sb) return;
+      var self = this;
+      try {
+        this._channel = this.sb.channel('tteokip-guild-v1', { config: { broadcast: { self: false } } });
+        this._channel
+          .on('broadcast', { event: 'roster' }, function () { self.refreshRoster(); })
+          .on('broadcast', { event: 'history' }, function () { self.refreshHistory(); })
+          .subscribe(function (status) {
+            if (status === 'SUBSCRIBED') self._setNet('online');
+          });
+      } catch (e) {
+        console.warn('broadcast channel failed', e);
+      }
+      /* postgres_changes도 시도 (프로젝트에서 켜져 있으면 다른 기기 변경도 즉시 반영) */
+      try {
+        this._dbChannel = this.sb.channel('tteokip-guild-db-v1')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'maple_guild_event' }, function (payload) {
+            var row = payload && (payload.new || payload.old);
+            if (!row) return;
+            if (Number(row.id) === TG.ROSTER_ID) self.refreshRoster();
+            else if (Number(row.id) === TG.HISTORY_ID) self.refreshHistory();
+          });
+        this._dbChannel.subscribe();
+      } catch (e) {
+        console.warn('postgres_changes channel failed', e);
+      }
+    },
+
+    _startPoll: function () {
+      var self = this;
+      setInterval(function () {
+        if (document.hidden) return;
+        if (self.mode !== 'cloud') return;
+        self.refreshRoster();
+      }, 30000);
+    },
+
+    /* ── 내 정보 ── */
+    myUid: function () { return readLS(LS.myUid, ''); },
+    setMyUid: function (uid) { writeLS(LS.myUid, uid || ''); },
+    owned: function () { var o = readLS(LS.owned, []); return Array.isArray(o) ? o : []; },
+    ownAdd: function (uid) {
+      var o = this.owned();
+      if (o.indexOf(uid) < 0) { o.push(uid); writeLS(LS.owned, o); }
+    },
+    ownHas: function (uid) { return this.owned().indexOf(uid) >= 0; },
+    ownRemove: function (uid) {
+      var o = this.owned().filter(function (x) { return x !== uid; });
+      writeLS(LS.owned, o);
+      if (this.myUid() === uid) this.setMyUid('');
+    }
+  };
+
+  TG.store = store;
+})();

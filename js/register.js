@@ -27,7 +27,10 @@
     row.innerHTML =
       '<span class="idx">' + idx + '</span>' +
       '<input class="sub-name" type="text" maxlength="20" placeholder="부캐 닉네임" autocomplete="off" spellcheck="false">' +
-      '<input class="sub-job" type="text" maxlength="20" list="jobSuggestList" placeholder="직업 (예: 비숍)" autocomplete="off" spellcheck="false">' +
+      '<span class="job-wrap">' +
+        '<input class="sub-job" type="text" maxlength="20" list="jobSuggestList" placeholder="직업" autocomplete="off" spellcheck="false">' +
+        '<button type="button" class="job-pick-btn" aria-label="직업 목록에서 고르기" title="직업 목록">▾</button>' +
+      '</span>' +
       '<button type="button" class="row-del" title="이 칸 삭제">✕</button>';
     var nameEl = row.querySelector('.sub-name');
     var jobEl = row.querySelector('.sub-job');
@@ -67,6 +70,110 @@
     renumber();
     updateCount();
   }
+
+  /* ══════════ 직업 선택 팝업 (14개 세부 직업 · 아이폰 datalist 대체) ══════════ */
+  var JOB_GROUPS = [
+    { key: 'warrior', name: '전사',   jobs: ['히어로', '팔라딘', '다크나이트'] },
+    { key: 'archer',  name: '궁수',   jobs: ['신궁', '보우마스터'] },
+    { key: 'mage',    name: '마법사', jobs: ['불독', '썬콜', '비숍', '에반'] },
+    { key: 'pirate',  name: '해적',   jobs: ['바이퍼', '캡틴'] },
+    { key: 'thief',   name: '도적',   jobs: ['듀얼블레이드', '섀도어', '나이트로드'] }
+  ];
+  var jobPick = { el: null, box: null, groups: null, target: null };
+
+  function buildJobPick() {
+    if (jobPick.el) return;
+    jobPick.el = $('jobPick');
+    if (!jobPick.el) return;
+    jobPick.box = jobPick.el.querySelector('.jobpick-box');
+    jobPick.groups = $('jobPickGroups');
+    jobPick.groups.innerHTML = JOB_GROUPS.map(function (g) {
+      return '<div class="jobpick-group">' +
+        '<span class="jobpick-glabel jg-' + g.key + '">' + g.name + '</span>' +
+        '<div class="jobpick-btns">' +
+        g.jobs.map(function (name) {
+          return '<button type="button" class="jobpick-btn jb-' + g.key + '" data-job="' + TG.esc(name) + '">' + TG.esc(name) + '</button>';
+        }).join('') +
+        '</div></div>';
+    }).join('');
+
+    jobPick.el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-jobclose]')) { closeJobPick(); return; }
+      var jb = e.target.closest('.jobpick-btn');
+      if (jb) { applyJob(jb.getAttribute('data-job')); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isJobPickOpen()) { e.preventDefault(); closeJobPick(); }
+    });
+    window.addEventListener('resize', placeJobPick);
+    window.addEventListener('scroll', placeJobPick, true);
+  }
+
+  function isJobPickOpen() { return !!(jobPick.el && !jobPick.el.hidden); }
+
+  function placeJobPick() {
+    if (!isJobPickOpen()) return;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var sheet = vw <= 560;
+    jobPick.el.classList.toggle('sheet', sheet);
+    if (sheet) {
+      jobPick.box.style.top = ''; jobPick.box.style.left = ''; jobPick.box.style.width = '';
+      return;
+    }
+    var anchor = jobPick.target.getBoundingClientRect();
+    var w = Math.min(340, vw - 20);
+    jobPick.box.style.width = w + 'px';
+    var h = jobPick.box.offsetHeight || 320;
+    var top = anchor.bottom + 8;
+    if (top + h > vh - 10) top = Math.max(10, anchor.top - h - 8);
+    var left = Math.min(Math.max(10, anchor.left), vw - w - 10);
+    jobPick.box.style.top = Math.round(top) + 'px';
+    jobPick.box.style.left = Math.round(left) + 'px';
+  }
+
+  function openJobPick(input) {
+    buildJobPick();
+    if (!jobPick.el || !input) return;
+    jobPick.target = input;
+    var cur = String(input.value || '').trim();
+    var btns = jobPick.groups.querySelectorAll('.jobpick-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-job') === cur;
+      btns[i].classList.toggle('on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    jobPick.el.hidden = false;
+    placeJobPick();
+    try { jobPick.box.scrollTop = 0; } catch (_) {}
+  }
+
+  function closeJobPick() {
+    if (!jobPick.el) return;
+    jobPick.el.hidden = true;
+    jobPick.el.classList.remove('sheet');
+    jobPick.target = null;
+  }
+
+  function applyJob(name) {
+    var input = jobPick.target;
+    closeJobPick();
+    if (!input || !name) return;
+    input.value = name;
+    try { input.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
+    if (TG.sfx && TG.sfx.pop) TG.sfx.pop();
+  }
+
+  /* ▾ 버튼은 나중에 생기는 부캐 칸에도 붙으므로 문서 단위로 받는다 */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.job-pick-btn');
+    if (!btn) return;
+    e.preventDefault();
+    var wrap = btn.parentNode;
+    var input = wrap ? wrap.querySelector('input') : null;
+    if (!input) return;
+    if (isJobPickOpen() && jobPick.target === input) { closeJobPick(); return; }
+    openJobPick(input);
+  });
 
   function renumber() {
     var rows = els.subList.querySelectorAll('.sub-row');

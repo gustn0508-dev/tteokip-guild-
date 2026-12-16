@@ -50,17 +50,18 @@
         </label>
         <label class="field job-field">
           <span>본캐 직업</span>
-          <input id="mainJob" type="text" maxlength="20" list="jobSuggestList" placeholder="예: 썬콜, 나로, 히어로" autocomplete="off" spellcheck="false">
+          <span class="job-wrap">
+            <input id="mainJob" type="text" maxlength="20" list="jobSuggestList" placeholder="예: 썬콜, 팔라딘" autocomplete="off" spellcheck="false">
+            <button type="button" class="job-pick-btn" aria-label="직업 목록에서 고르기" title="직업 목록">▾</button>
+          </span>
         </label>
       </div>
       <datalist id="jobSuggestList">
         <option value="히어로"><option value="팔라딘"><option value="다크나이트">
-        <option value="불독"><option value="썬콜"><option value="비숍">
-        <option value="보우마스터"><option value="신궁">
-        <option value="나이트로드"><option value="섀도어"><option value="듀얼블레이드">
-        <option value="에반"><option value="아란">
+        <option value="신궁"><option value="보우마스터">
+        <option value="불독"><option value="썬콜"><option value="비숍"><option value="에반">
         <option value="바이퍼"><option value="캡틴">
-        <option value="전사"><option value="마법사"><option value="궁수"><option value="도적"><option value="해적">
+        <option value="듀얼블레이드"><option value="섀도어"><option value="나이트로드">
       </datalist>
 
       <div class="field-row">
@@ -188,6 +189,20 @@
 <footer class="foot">
   🎉 떡잎방범대 · 소소월드 · 만든 사람 <b>야동</b> · 명단과 기록은 길드원끼리 실시간 공유됩니다
 </footer>
+
+<!-- 직업 선택 팝업 (14개 세부 직업 / 모바일 datalist 대체) -->
+<div id="jobPick" class="jobpick" hidden>
+  <div class="jobpick-back" data-jobclose="1"></div>
+  <div class="jobpick-box" role="dialog" aria-modal="true" aria-label="직업 선택">
+    <div class="jobpick-head">
+      <b>직업 선택</b>
+      <span class="jobpick-hint">눌러서 바로 넣기</span>
+      <button type="button" class="jobpick-x" data-jobclose="1">닫기</button>
+    </div>
+    <div class="jobpick-groups" id="jobPickGroups"></div>
+    <p class="jobpick-foot">목록에 없는 직업은 입력란에 직접 적어 주세요</p>
+  </div>
+</div>
 
 <div id="toast" class="toast" hidden></div>
 

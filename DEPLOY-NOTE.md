@@ -1,39 +1,32 @@
-# 배포 보류 메모 (2026-12-16)
+# 배포 메모 (2026-12-16 갱신)
 
-사용자가 **지금은 배포하지 않고 보류**하기로 했습니다. 나중에 "닉네임 작업하자"고 할 때 이어서 진행하면 됩니다.
-사이트는 완성돼 있고 로컬에서 6종 게임·명단·기록까지 전부 동작 확인을 마친 상태입니다.
+- 라이브: https://gustn0508-dev.github.io/tteokip-guild-/ (GitHub Pages, 소스 `main` / 루트)
+- 저장소: `gustn0508-dev/tteokip-guild-` (Public)
+- 배포는 `main`에 push 하면 Pages가 자동으로 다시 빌드합니다.
 
-## 남은 일 (배포할 때)
+## 배포할 때 꼭 같이 할 일 — 캐시 버전 올리기
 
-1. 빈 Public 저장소 만들기 — 이름 `tteokip-guild`, README/라이선스 체크 해제
-   - Pickle의 GitHub 연결은 **설치 토큰**이라 저장소 생성 권한이 없습니다(`Resource not accessible by integration`). 저장소는 사용자가 만들거나, 앱을 "All repositories"로 설치해야 합니다.
-2. 이 폴더에서 push
-
-```bash
-cd tteokip-guild
-git remote add origin https://github.com/gustn0508-dev/tteokip-guild.git
-git push -u origin main
-```
-
-3. GitHub Pages 켜기
+`index.html` 아래쪽 스크립트/스타일 주소에 붙은 `?v=20261216a` 값을 새 값(예: 날짜+알파벳)으로 바꿔 주세요.
+GitHub Pages는 정적 파일을 10분간 캐시하므로, 이 값을 올리지 않으면 길드원 화면에 **옛 JS가 남아** 고친 내용이 안 보입니다.
 
 ```bash
-gh api -X POST repos/gustn0508-dev/tteokip-guild/pages \
-  -f 'source[branch]=main' -f 'source[path]=/' 
-gh api repos/gustn0508-dev/tteokip-guild/pages --jq '{status,html_url}'
+python3 - <<'PY'
+import pathlib, re
+p = pathlib.Path('index.html'); s = p.read_text(encoding='utf-8')
+V = '20261216b'   # 새 값
+s = re.sub(r'\?v=[0-9a-z]+', '?v=' + V, s)
+p.write_text(s, encoding='utf-8')
+PY
 ```
-
-4. 라이브 URL 확인: `https://gustn0508-dev.github.io/tteokip-guild/`
-   - 확인 항목: JS 오류 0건 / 부캐 20칸 + [+ 부캐 추가] / 미니게임 1종 이상 실행 / 스크린샷
 
 ## 데이터
 
 - Supabase `maple_guild_event` **id=200**: 길드원 명단 (`state.members[]`)
 - Supabase `maple_guild_event` **id=201**: 이벤트 결과 기록 (`state.items[]`)
 - 기존 게임이 쓰는 id(1, 2, 90~99, 196~198)와 겹치지 않는 것을 실제 조회로 확인함
-- 2026-12-16 테스트 후 두 행 모두 빈 배열로 정리해 둠
 
-## 대안 (새 저장소가 어려울 때)
+## 권한 (2026-12-16 적용)
 
-경로가 모두 상대경로라서 `Bangbum-maple` 저장소의 하위 폴더(예: `tteokip/`)에 그대로 올리면
-`https://gustn0508-dev.github.io/Bangbum-maple/tteokip/` 로 바로 동작합니다.
+- 수정: 등록한 본인 기기(`owned`/`myUid`) 또는 본인이 건 4자리 PIN
+- 삭제: 관리자(본캐 닉네임 `야동`)만 — ① 이 기기가 `야동` 항목을 등록/소유, 또는 ② `🔐 관리자` 버튼에서 관리자 PIN 인증(명단의 `야동` PIN 또는 기기에서 처음 한 번 정한 PIN, 세션은 `sessionStorage`)
+- 클라이언트만으로 판정하는 구조라, 명단을 직접 고칠 수 있는 사람은 한계가 있습니다(서버 인증 없음).

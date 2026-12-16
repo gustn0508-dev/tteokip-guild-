@@ -88,7 +88,7 @@
       <div class="pin-box">
         <label class="field grow">
           <span>🔒 수정 잠금 PIN (선택, 숫자 4자리)</span>
-          <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="비우면 누구나 수정·삭제 가능" autocomplete="off">
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="비우면 이 기기에서만 수정 · PIN 넣으면 다른 기기에서도 PIN으로 수정" autocomplete="off">
         </label>
         <label class="chk only-owner" id="clearPinWrap" hidden>
           <input type="checkbox" id="clearPinChk"> 🔓 PIN 잠금 해제
@@ -98,8 +98,9 @@
       <div class="btn-row">
         <button id="saveBtn" class="btn primary big">💾 명단에 등록 / 수정</button>
         <button id="resetBtn" class="btn">🔄 입력 초기화</button>
-        <button id="deleteBtn" class="btn danger">🗑 내 항목 삭제</button>
+        <button id="deleteBtn" class="btn danger" hidden>🗑 내 항목 삭제</button>
       </div>
+      <p class="hint line" id="deleteNote">🔐 명단 삭제는 길드 관리자(<b>야동</b>)만 할 수 있어요</p>
       <p class="hint line" id="saveHint"></p>
     </div>
   </section>
@@ -123,6 +124,7 @@
         <option value="chars">캐릭터 많은 순</option>
       </select>
       <button id="copyRosterBtn" class="btn small">📋 명단 복사</button>
+      <button id="adminBtn" class="btn small" title="길드 관리자(야동) 인증">🔐 관리자</button>
     </div>
 
     <div class="color-legend" aria-label="색깔 구분">

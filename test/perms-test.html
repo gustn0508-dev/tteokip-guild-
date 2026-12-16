@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>권한 테스트 · 떡잎.GG</title>
+<meta name="theme-color" content="#0b0f17">
+<meta name="description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 이벤트용 미니게임 6종">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%89%3C/text%3E%3C/svg%3E">
+
+<script>
+/* ── 테스트용 씨앗 데이터 (실제 DB에는 아무것도 쓰지 않음: supabase 없이 로컬 모드) ── */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var mode = q.get('mode') || 'guest';
+  var H_PIN = '1bc05b500713cf0161c3ea0af39f8954362e1ef247f429844a98af4949d756e9';   // 1234
+  var H_ADMIN = 'f5f8a189247771b977d6f1b65eb5433379b2c6e50565659b1525eb5496b3abe3'; // 9999
+  var now = Date.now();
+  var members = [
+    { uid: 'm_me',    mainName: '\uae38\ub4dc\uc6d0A_\ub0b4\uac83', mainJob: '\uc378\ucf5c', subs: [{ name: 'A\ubd80\uce90', job: '\ubd88\ub3c5' }], role: 'member',   pinHash: '',        ts: now - 40000, upd: now - 40000 },
+    { uid: 'm_free',  mainName: '\uae38\ub4dc\uc6d0B_\ud3b8\ube44\ub3c4\uc6d0', mainJob: '\ud314\ub77c\ub518', subs: [], role: 'member', pinHash: '', ts: now - 30000, upd: now - 30000 },
+    { uid: 'm_pin',   mainName: '\uae38\ub4dc\uc6d0C_PIN\uc7a0\uae08', mainJob: '\ub098\uc774\ud2b8\ub85c\ub4dc', subs: [], role: 'officer', pinHash: H_PIN, ts: now - 20000, upd: now - 20000 },
+    { uid: 'm_admin', mainName: '\uc57c\ub3d9', mainJob: '\uc378\ucf5c', subs: [], role: 'master', pinHash: H_ADMIN, ts: now - 10000, upd: now - 10000 }
+  ];
+  var owned = ['m_me'];
+  if (mode === 'owner') owned = ['m_me', 'm_admin'];       // 이 기기가 '야동' 항목을 등록한 상태 → 자동 관리자
+  localStorage.setItem('tg_roster_cache_v1', JSON.stringify(members));
+  localStorage.setItem('tg_owned_v1', JSON.stringify(owned));
+  localStorage.setItem('tg_my_uid_v1', JSON.stringify('m_me'));
+  localStorage.removeItem('tg_history_cache_v1');
+  if (mode === 'adminpin') {
+    localStorage.setItem('tg_admin_pin_v1', JSON.stringify(H_ADMIN));  // 관리자 PIN만 있고 세션은 없는 상태
+  } else {
+    localStorage.removeItem('tg_admin_pin_v1');
+  }
+  sessionStorage.removeItem('tg_admin_v1');
+  window.__testMode = mode;
+  window.__testLog = [];
+  window.tlog = function (s) { window.__testLog.push(String(s)); var el = document.getElementById('testLog'); if (el) el.textContent = window.__testLog.join(' | '); };
+})();
+</script>
+
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">🎉</span>
+    <div class="brand-text">
+      <h1>떡잎.GG</h1>
+      <p>떡잎방범대 길드 명단 · 이벤트 미니게임</p>
+    </div>
+  </div>
+  <div class="head-right">
+    <span id="netBadge" class="net-badge off" title="실시간 연결 상태">연결 중…</span>
+    <button id="sfxBtn" class="icon-btn" title="효과음 켜기/끄기" aria-label="효과음">🔊</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="register">📝 내 캐릭터</button>
+  <button class="tab" data-tab="roster">👥 길드원 명단</button>
+  <button class="tab" data-tab="games">🎮 미니게임</button>
+  <button class="tab" data-tab="history">📜 이벤트 기록</button>
+</nav>
+
+<main>
+
+<div class="card" id="testPanel" style="margin:12px">
+  <div class="card-head"><h2>🧪 권한 테스트 패널</h2><span class="hint" id="testModeLbl"></span></div>
+  <p class="desc small">실제 DB에 쓰지 않는 로컬 모드입니다. 아래 버튼은 권한 함수를 직접 호출합니다.</p>
+  <div class="btn-row">
+    <button class="btn small" onclick="TG.loadMemberIntoForm('m_free');tlog('edit(m_free) called')">수정 시도: m_free(타인·PIN없음)</button>
+    <button class="btn small" onclick="TG.loadMemberIntoForm('m_pin');tlog('edit(m_pin) called')">수정 시도: m_pin(타인·PIN있음)</button>
+    <button class="btn small danger" onclick="TG.deleteMemberFromForm('m_free').then(function(r){tlog('delete(m_free) => '+r+' / 남은 '+TG.store.members.length+'명');})">삭제 시도: m_free</button>
+    <button class="btn small danger" onclick="TG.deleteMemberFromForm('m_admin').then(function(r){tlog('delete(m_admin) => '+r+' / 남은 '+TG.store.members.length+'명');})">삭제 시도: 야동</button>
+    <button class="btn small" onclick="tlog('isAdmin='+TG.isAdmin()+' canEditFree='+TG.canEdit(TG.store.findMember('m_free'))+' canEditPin='+TG.canEdit(TG.store.findMember('m_pin'))+' canEditMe='+TG.canEdit(TG.store.findMember('m_me')))">권한 상태 찍기</button>
+    <button class="btn small" onclick="TG.store.setAdminSession(false);TG.roster.render();tlog('session off')">세션 끄기</button>
+  </div>
+  <p class="hint line" id="testLog"></p>
+</div>
+<script>
+(function(){ var el=document.getElementById('testModeLbl'); if(el) el.textContent='mode='+(window.__testMode||''); })();
+</script>
+
+  <!-- ══════════ 1. 내 캐릭터 등록/수정 ══════════ -->
+  <section class="panel active" id="panel-register">
+    <div class="card">
+      <div class="card-head">
+        <h2>내 캐릭터 등록 / 수정</h2>
+        <span class="hint" id="myStatus">아직 등록 안 됨</span>
+      </div>
+      <p class="desc">본캐 닉네임과 직업을 먼저 적고, 부캐는 있는 만큼 칸에 적어 주세요. 저장하면 길드원 모두의 명단에 바로 올라가요.</p>
+
+      <div class="field-row">
+        <label class="field grow">
+          <span>👑 본캐 닉네임 <em>*</em></span>
+          <input id="mainName" type="text" maxlength="20" placeholder="예: 야동" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field job-field">
+          <span>본캐 직업</span>
+          <span class="job-wrap">
+            <input id="mainJob" type="text" maxlength="20" list="jobSuggestList" placeholder="예: 썬콜, 팔라딘" autocomplete="off" spellcheck="false">
+            <button type="button" class="job-pick-btn" aria-label="직업 목록에서 고르기" title="직업 목록">▾</button>
+          </span>
+        </label>
+      </div>
+      <datalist id="jobSuggestList">
+        <option value="히어로"><option value="팔라딘"><option value="다크나이트">
+        <option value="신궁"><option value="보우마스터">
+        <option value="불독"><option value="썬콜"><option value="비숍"><option value="에반">
+        <option value="바이퍼"><option value="캡틴">
+        <option value="듀얼블레이드"><option value="섀도어"><option value="나이트로드">
+      </datalist>
+
+      <div class="field-row">
+        <label class="field grow">
+          <span>직위 (선택)</span>
+          <select id="roleSel">
+            <option value="member">길드원</option>
+            <option value="officer">간부</option>
+            <option value="submaster">부길마</option>
+            <option value="master">길마</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="sub-head">
+        <h3>🧙 부캐 <span class="count" id="subCount">0명 입력 · 1칸</span></h3>
+        <div class="sub-head-btns">
+          <button id="addSubBtn" class="btn small gold">+ 부캐 추가</button>
+        </div>
+      </div>
+      <p class="desc small">부캐가 더 있으면 '+ 부캐 추가' 버튼으로 1개씩 늘려 주세요. 빈 칸은 저장되지 않습니다.</p>
+      <div id="subList" class="sub-list"></div>
+
+      <div class="pin-box">
+        <label class="field grow">
+          <span>🔒 수정 잠금 PIN (선택, 숫자 4자리)</span>
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="비우면 이 기기에서만 수정 · PIN 넣으면 다른 기기에서도 PIN으로 수정" autocomplete="off">
+        </label>
+        <label class="chk only-owner" id="clearPinWrap" hidden>
+          <input type="checkbox" id="clearPinChk"> 🔓 PIN 잠금 해제
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button id="saveBtn" class="btn primary big">💾 명단에 등록 / 수정</button>
+        <button id="resetBtn" class="btn">🔄 입력 초기화</button>
+        <button id="deleteBtn" class="btn danger" hidden>🗑 내 항목 삭제</button>
+      </div>
+      <p class="hint line" id="deleteNote">🔐 명단 삭제는 길드 관리자(<b>야동</b>)만 할 수 있어요</p>
+      <p class="hint line" id="saveHint"></p>
+    </div>
+  </section>
+
+  <!-- ══════════ 2. 길드원 명단 ══════════ -->
+  <section class="panel" id="panel-roster">
+    <div class="stat-row">
+      <div class="stat"><b id="statMembers">0</b><span>등록된 길드원</span></div>
+      <div class="stat"><b id="statMains">0</b><span>본캐</span></div>
+      <div class="stat"><b id="statSubs">0</b><span>부캐</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input id="searchInput" type="search" placeholder="🔍 본캐·부캐 닉네임 또는 직업 검색" autocomplete="off">
+        <button id="searchClear" class="search-clear" hidden>✕</button>
+      </div>
+      <select id="sortSel" class="sort-sel">
+        <option value="recent">최근 등록순</option>
+        <option value="name">이름순</option>
+        <option value="chars">캐릭터 많은 순</option>
+      </select>
+      <button id="copyRosterBtn" class="btn small">📋 명단 복사</button>
+      <button id="adminBtn" class="btn small" title="길드 관리자(야동) 인증">🔐 관리자</button>
+    </div>
+
+    <div class="color-legend" aria-label="색깔 구분">
+      <div class="legend-row">
+        <span class="legend-lbl">직업</span>
+        <span class="job-badge job-warrior">전사</span>
+        <span class="job-badge job-mage">법사</span>
+        <span class="job-badge job-archer">궁수</span>
+        <span class="job-badge job-thief">도적</span>
+        <span class="job-badge job-pirate">해적</span>
+        <span class="job-badge job-etc">기타</span>
+      </div>
+      <div class="legend-row">
+        <span class="legend-lbl">직위</span>
+        <span class="role-tag master">길마</span>
+        <span class="role-tag submaster">부길마</span>
+        <span class="role-tag officer">간부</span>
+        <span class="role-tag member-ex">길드원</span>
+      </div>
+    </div>
+
+    <p class="hint line" id="rosterHint"></p>
+    <div id="rosterList" class="roster-list"></div>
+  </section>
+
+  <!-- ══════════ 3. 이벤트 미니게임 ══════════ -->
+  <section class="panel" id="panel-games">
+    <div class="card picker-card">
+      <div class="card-head">
+        <h2>👥 미니게임 참가자</h2>
+        <span class="hint" id="pickerCount">0명 선택</span>
+      </div>
+      <div class="picker-tools">
+        <label class="chk"><input type="checkbox" id="includeSubs"> 부캐 포함해서 고르기</label>
+        <button class="btn small" id="selAllBtn">전체 선택</button>
+        <button class="btn small" id="selNoneBtn">전체 해제</button>
+      </div>
+      <div id="pickerBox" class="picker-box"></div>
+      <div class="custom-add">
+        <input id="customName" type="text" maxlength="16" placeholder="명단에 없는 사람 직접 추가 (예: 손님)" autocomplete="off">
+        <button class="btn small" id="customAddBtn">+ 추가</button>
+      </div>
+      <div id="pickerChips" class="picker-chips"></div>
+    </div>
+
+    <div class="game-grid" id="gameGrid"></div>
+    <div id="gamePanel" class="game-panel"></div>
+  </section>
+
+  <!-- ══════════ 4. 이벤트 기록 ══════════ -->
+  <section class="panel" id="panel-history">
+    <div class="card-head">
+      <h2>📜 이벤트 기록</h2>
+      <div class="head-actions">
+        <span class="hint" id="historyCount">0건</span>
+        <button class="btn small danger" id="clearHistoryBtn">🧹 전체 비우기</button>
+      </div>
+    </div>
+    <p class="desc">미니게임 결과가 자동으로 쌓여요. 길드원 모두가 같은 기록을 봅니다.</p>
+    <div id="historyList" class="history-list"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  🎉 떡잎방범대 · 소소월드 · 만든 사람 <b>야동</b> · 명단과 기록은 길드원끼리 실시간 공유됩니다
+</footer>
+
+<!-- 직업 선택 팝업 (14개 세부 직업 / 모바일 datalist 대체) -->
+<div id="jobPick" class="jobpick" hidden>
+  <div class="jobpick-back" data-jobclose="1"></div>
+  <div class="jobpick-box" role="dialog" aria-modal="true" aria-label="직업 선택">
+    <div class="jobpick-head">
+      <b>직업 선택</b>
+      <span class="jobpick-hint">눌러서 바로 넣기</span>
+      <button type="button" class="jobpick-x" data-jobclose="1">닫기</button>
+    </div>
+    <div class="jobpick-groups" id="jobPickGroups"></div>
+    <p class="jobpick-foot">목록에 없는 직업은 입력란에 직접 적어 주세요</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-box">
+    <h3 id="modalTitle">확인</h3>
+    <p id="modalMsg"></p>
+    <input id="modalInput" type="text" hidden autocomplete="off">
+    <div class="modal-btns">
+      <button id="modalCancel" class="btn">취소</button>
+      <button id="modalOk" class="btn primary">확인</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/config.js"></script>
+<script src="../js/store.js"></script>
+<script src="../js/register.js"></script>
+<script src="../js/roster.js"></script>
+<script src="../js/games-core.js"></script>
+<script src="../js/game-roulette.js"></script>
+<script src="../js/game-ladder.js"></script>
+<script src="../js/game-horse.js"></script>
+<script src="../js/game-pinball.js"></script>
+<script src="../js/game-team.js"></script>
+<script src="../js/game-dice.js"></script>
+<script src="../js/history.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

@@ -11,7 +11,8 @@
     myUid: 'tg_my_uid_v1',
     owned: 'tg_owned_v1',
     sel: 'tg_sel_v1',
-    subs: 'tg_include_subs_v1'
+    subs: 'tg_include_subs_v1',
+    adminPin: 'tg_admin_pin_v1'   // 이 기기에 설정한 관리자 PIN 해시
   };
   TG.LS = LS;
 
@@ -397,6 +398,42 @@
       var o = this.owned().filter(function (x) { return x !== uid; });
       writeLS(LS.owned, o);
       if (this.myUid() === uid) this.setMyUid('');
+    },
+
+    /* ══════════ 권한 ══════════
+       수정 = 등록한 본인(이 기기) 또는 본인이 건 PIN
+       삭제 = 길드 관리자(야동)만 */
+    isMine: function (m) {
+      return !!m && (this.ownHas(m.uid) || this.myUid() === m.uid);
+    },
+    canEdit: function (m) {
+      if (!m) return false;
+      if (this.isMine(m)) return true;
+      return !!m.pinHash;
+    },
+    /* 관리자 인증 세션 (탭을 닫으면 사라짐) */
+    adminSession: function () {
+      try { return sessionStorage.getItem('tg_admin_v1') === '1'; } catch (_) { return false; }
+    },
+    setAdminSession: function (on) {
+      try {
+        if (on) sessionStorage.setItem('tg_admin_v1', '1');
+        else sessionStorage.removeItem('tg_admin_v1');
+      } catch (_) {}
+    },
+    /* 이 기기에서 정한 관리자 PIN (해시) */
+    adminPinHash: function () { return String(readLS(LS.adminPin, '') || ''); },
+    setAdminPinHash: function (h) { writeLS(LS.adminPin, String(h || '')); },
+    /* 이 기기가 '야동' 본캐 항목을 등록/소유하고 있는지 */
+    ownsAdminMain: function () {
+      var self = this;
+      return this.members.some(function (m) {
+        return !!m && m.mainName === TG.ADMIN_MAIN_NAME && self.ownHas(m.uid);
+      });
+    },
+    isAdmin: function () {
+      if (this.adminSession()) return true;
+      return this.ownsAdminMain();
     }
   };
 

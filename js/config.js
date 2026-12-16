@@ -19,6 +19,9 @@ TG.SB_KEY = 'sb_publishable_9xZu9mLwK2Z9mQSVHly8yA_Yc6s45sK';
 TG.ROSTER_ID = 200;    // 길드원 명단 전용 행 (기존 1,2,90~99,196~198과 겹치지 않음)
 TG.HISTORY_ID = 201;   // 이벤트 결과 기록 전용 행
 
+/* ── 권한 ── */
+TG.ADMIN_MAIN_NAME = '야동';   // 길드 관리자 — 항목 삭제 권한은 이 본캐에게만
+
 /* ── 직업 ── */
 TG.JOBS = [
   { id: 'warrior', name: '전사',   full: '전사 (히어로)',      emoji: '⚔️' },
@@ -114,6 +117,14 @@ TG._hashPinFallback = function (raw) {
     h2 = (h2 + c * (i + 7)) >>> 0;
   }
   return 'f' + h1.toString(16) + h2.toString(16);
+};
+
+/* ── 권한 도우미 (실제 판정은 store.js의 isAdmin/canEdit) ── */
+TG.isAdmin = function () {
+  return !!(window.TG.store && TG.store.isAdmin && TG.store.isAdmin());
+};
+TG.canEdit = function (member) {
+  return !!(window.TG.store && TG.store.canEdit && TG.store.canEdit(member));
 };
 
 /* ── 토스트 ── */

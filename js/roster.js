@@ -48,6 +48,8 @@
   function cardHtml(m) {
     var ql = query.toLowerCase();
     var mine = store.myUid() === m.uid;
+    var canEdit = TG.canEdit(m);
+    var isAdmin = TG.isAdmin();
     var roleCls = m.role === 'master' ? ' master' : m.role === 'submaster' ? ' submaster' : m.role === 'officer' ? ' officer' : '';
     var roleTag = m.role === 'master' ? '<span class="role-tag master">길마</span>'
       : m.role === 'submaster' ? '<span class="role-tag submaster">부길마</span>'
@@ -72,6 +74,16 @@
       matchNote = '<p class="mc-match">🔍 ' + TG.esc(TG.jobName(info.why === 'mainjob' ? m.mainJob : query)) + ' 직업으로 찾음</p>';
     }
 
+    var actionsHtml = '';
+    if (canEdit || isAdmin) {
+      actionsHtml = '<div class="mc-actions">' +
+        (canEdit ? '<button data-act="edit" data-uid="' + TG.esc(m.uid) + '">✏️ 수정</button>' : '') +
+        (isAdmin ? '<button data-act="del" data-uid="' + TG.esc(m.uid) + '" class="del">🗑 삭제</button>' : '') +
+        '</div>';
+    } else {
+      actionsHtml = '<p class="mc-locked">🔒 등록한 본인만 수정할 수 있어요</p>';
+    }
+
     return '<article class="member-card role-' + (m.role || 'member') + roleCls + (mine ? ' mine' : '') + '" data-uid="' + TG.esc(m.uid) + '">' +
       '<div class="mc-head">' +
         roleTag +
@@ -82,15 +94,13 @@
       '</div>' +
       subsHtml +
       matchNote +
-      '<div class="mc-actions">' +
-        '<button data-act="edit" data-uid="' + TG.esc(m.uid) + '">✏️ 수정</button>' +
-        '<button data-act="del" data-uid="' + TG.esc(m.uid) + '" class="del">🗑 삭제</button>' +
-      '</div>' +
+      actionsHtml +
     '</article>';
   }
 
   function render() {
     stats();
+    paintAdminBtn();
     var list = store.members.slice();
     var q = query.trim();
     var shown = list.filter(function (m) { return matches(m, q).hit; });
@@ -118,7 +128,90 @@
     els.rosterList.innerHTML = shown.map(cardHtml).join('');
     els.rosterHint.textContent = q
       ? '검색 결과 ' + shown.length + '명 / 전체 ' + list.length + '명'
-      : '전체 ' + list.length + '명 · 카드를 눌러 바로 수정할 수 있어요';
+      : '전체 ' + list.length + '명 · 내 항목은 ✏️ 수정으로 바로 고칠 수 있어요';
+  }
+
+  /* ══════════ 관리자(야동) 인증 — 삭제 권한 ══════════ */
+  function paintAdminBtn() {
+    if (!els.adminBtn) return;
+    var on = TG.isAdmin();
+    els.adminBtn.textContent = on ? '🔓 관리자' : '🔐 관리자';
+    els.adminBtn.classList.toggle('emerald', on);
+    els.adminBtn.title = on
+      ? '관리자 모드 켜짐 · 삭제 버튼이 보여요'
+      : '길드 관리자(야동) 인증 — 삭제 권한';
+    if (TG.register && TG.register.refreshStatus) TG.register.refreshStatus();
+  }
+
+  /* 인증에 쓸 수 있는 PIN 해시 후보 (이 기기 설정값 + 명단의 야동 PIN) */
+  function adminCandidates() {
+    var out = [];
+    var dev = store.adminPinHash();
+    if (dev) out.push(dev);
+    store.members.forEach(function (m) {
+      if (m.mainName === TG.ADMIN_MAIN_NAME && m.pinHash) out.push(m.pinHash);
+    });
+    return out.filter(function (h, i, a) { return a.indexOf(h) === i; });
+  }
+
+  function askAdminPin(cands, msg) {
+    return TG.modal({
+      title: '🔐 관리자 인증',
+      message: msg || '삭제는 길드 관리자(야동)만 할 수 있어요.\n관리자 PIN 4자리를 넣어 주세요.',
+      input: true, password: true, maxLength: 4, okText: '인증', placeholder: '••••'
+    }).then(function (r) {
+      if (!r.ok) return false;
+      if (!/^\d{4}$/.test(r.value)) {
+        TG.toast('PIN은 숫자 4자리예요', 'bad');
+        return askAdminPin(cands, '4자리 숫자를 넣어 주세요.');
+      }
+      return TG.hashPin(r.value).then(function (h) {
+        if (cands.indexOf(h) >= 0) return true;
+        return askAdminPin(cands, 'PIN이 맞지 않아요. 다시 넣어 주세요.');
+      });
+    });
+  }
+
+  function askNewAdminPin(msg) {
+    return TG.modal({
+      title: '🔐 관리자 PIN 만들기',
+      message: msg || '아직 관리자 PIN이 없어요. 이 기기에서 쓸 관리자 PIN 4자리를 정해 주세요.\n(명단의 “야동” 항목에 PIN이 있으면 그 PIN도 인증에 쓸 수 있어요)',
+      input: true, password: true, maxLength: 4, okText: '저장', placeholder: '••••'
+    }).then(function (r) {
+      if (!r.ok) return false;
+      if (!/^\d{4}$/.test(r.value)) {
+        TG.toast('PIN은 숫자 4자리예요', 'bad');
+        return askNewAdminPin('4자리 숫자를 넣어 주세요.');
+      }
+      return TG.hashPin(r.value).then(function (h) {
+        store.setAdminPinHash(h);
+        return true;
+      });
+    });
+  }
+
+  function adminLogin() {
+    if (store.adminSession()) {
+      store.setAdminSession(false);
+      TG.toast('관리자 모드를 껐어요');
+      paintAdminBtn();
+      render();
+      return;
+    }
+    if (store.ownsAdminMain()) {
+      TG.toast('이 기기는 “' + TG.ADMIN_MAIN_NAME + '” 항목을 등록해서 관리자 권한이 켜져 있어요', 'good');
+      return;
+    }
+    var cands = adminCandidates();
+    var p = cands.length ? askAdminPin(cands) : askNewAdminPin();
+    p.then(function (ok) {
+      if (!ok) return;
+      store.setAdminSession(true);
+      TG.toast('관리자 인증 완료 · 삭제 버튼이 열렸어요', 'good');
+      TG.sfx.win();
+      paintAdminBtn();
+      render();
+    });
   }
 
   function rosterText() {
@@ -150,6 +243,7 @@
     els.sortSel = $('sortSel');
     els.rosterHint = $('rosterHint');
     els.copyBtn = $('copyRosterBtn');
+    els.adminBtn = $('adminBtn');
 
     var t = null;
     els.searchInput.addEventListener('input', function () {
@@ -179,8 +273,16 @@
       var btn = e.target.closest('button[data-act]');
       if (btn) {
         var uid = btn.getAttribute('data-uid');
-        if (btn.getAttribute('data-act') === 'edit') TG.loadMemberIntoForm(uid);
-        else TG.deleteMemberFromForm(uid);
+        if (btn.getAttribute('data-act') === 'edit') {
+          TG.loadMemberIntoForm(uid);
+        } else {
+          /* 삭제는 길드 관리자(야동) 전용 */
+          if (!TG.isAdmin()) {
+            TG.toast('삭제는 길드 관리자(야동)만 할 수 있어요', 'bad');
+            return;
+          }
+          TG.deleteMemberFromForm(uid);
+        }
         return;
       }
       var card = e.target.closest('.member-card');
@@ -189,6 +291,8 @@
         TG.loadMemberIntoForm(card.getAttribute('data-uid'));
       }
     });
+
+    if (els.adminBtn) els.adminBtn.addEventListener('click', adminLogin);
 
     store.onRoster(render);
     render();

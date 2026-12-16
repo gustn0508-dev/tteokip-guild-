@@ -212,6 +212,7 @@
   }
 
   function refreshStatus() {
+    paintPerms();
     var uid = store.myUid();
     var m = uid ? store.findMember(uid) : null;
     if (!m) {
@@ -231,11 +232,12 @@
     els.mainJob.value = m ? (m.mainJob ? TG.jobName(m.mainJob) : '') : '';
     els.roleSel.value = m ? (m.role || 'member') : 'member';
     els.pinInput.value = '';
-    els.pinInput.placeholder = m && m.pinHash ? '새 PIN을 넣으면 바뀌어요 (비우면 유지)' : '비우면 누구나 수정 가능';
+    els.pinInput.placeholder = m && m.pinHash ? '새 PIN을 넣으면 바뀌어요 (비우면 유지)' : '비우면 이 기기에서만 수정 가능';
     els.clearPinWrap.hidden = !(m && m.pinHash);
     els.clearPinChk.checked = false;
     buildRows(m ? m.subs : []);
     els.deleteBtn.disabled = !m;
+    paintPerms();
   }
 
   function clearForm() {
@@ -244,19 +246,30 @@
     els.mainJob.value = '';
     els.roleSel.value = 'member';
     els.pinInput.value = '';
-    els.pinInput.placeholder = '비우면 누구나 수정 가능';
+    els.pinInput.placeholder = '비우면 이 기기에서만 수정 가능';
     els.clearPinWrap.hidden = true;
     els.clearPinChk.checked = false;
     buildRows([]);
     els.deleteBtn.disabled = true;
     els.saveHint.textContent = '';
+    paintPerms();
+  }
+
+  /* ── 권한에 따른 버튼 노출 (삭제는 관리자만) ── */
+  function paintPerms() {
+    if (!els.deleteBtn) return;
+    var admin = TG.isAdmin();
+    els.deleteBtn.hidden = !admin;
+    if (els.deleteNote) els.deleteNote.hidden = admin;
   }
 
   /* ── PIN 확인 ── */
   TG.verifyPin = function (member) {
     if (!member) return Promise.resolve(false);
-    if (!member.pinHash) return Promise.resolve(true);
-    if (store.ownHas(member.uid)) return Promise.resolve(true);
+    /* 이 기기에서 등록한 본인 항목이면 PIN 없이 통과 */
+    if (store.ownHas(member.uid) || store.myUid() === member.uid) return Promise.resolve(true);
+    /* PIN이 없으면 등록한 본인만 수정 가능 — 다른 기기에서는 통과 불가 */
+    if (!member.pinHash) return Promise.resolve(false);
 
     function ask(msg) {
       return TG.modal({
@@ -281,8 +294,12 @@
   TG.loadMemberIntoForm = function (uid) {
     var m = store.findMember(uid);
     if (!m) { TG.toast('항목을 찾을 수 없어요', 'bad'); return; }
+    if (!TG.canEdit(m)) {
+      TG.toast('등록한 본인만 수정할 수 있어요', 'bad');
+      return;
+    }
     TG.verifyPin(m).then(function (ok) {
-      if (!ok) return;
+      if (!ok) { TG.toast('등록한 본인만 수정할 수 있어요', 'bad'); return; }
       fillForm(m);
       store.setMyUid(m.uid);
       refreshStatus();
@@ -293,27 +310,29 @@
   };
 
   TG.deleteMemberFromForm = function (uid) {
+    /* 삭제는 길드 관리자(야동) 전용 */
+    if (!TG.isAdmin()) {
+      TG.toast('삭제는 길드 관리자(야동)만 할 수 있어요', 'bad');
+      return Promise.resolve(false);
+    }
     var m = store.findMember(uid);
-    if (!m) return Promise.resolve(false);
-    return TG.verifyPin(m).then(function (ok) {
-      if (!ok) return false;
-      return TG.modal({
-        title: '🗑 명단에서 삭제',
-        message: '“' + m.mainName + '” 님의 본캐와 부캐 ' + m.subs.length + '개를 명단에서 지울까요?\n지우면 되돌릴 수 없어요.',
-        okText: '삭제', danger: true
-      }).then(function (r) {
-        if (!r.ok) return false;
-        return store.removeMember(uid).then(function () {
-          store.ownRemove(uid);
-          if (editingUid === uid) clearForm();
-          refreshStatus();
-          TG.toast('명단에서 삭제했어요');
-          return true;
-        }).catch(function (e) {
-          console.warn(e);
-          TG.toast('삭제 실패: ' + ((e && e.message) || '연결을 확인해 주세요'), 'bad');
-          return false;
-        });
+    if (!m) { TG.toast('항목을 찾을 수 없어요', 'bad'); return Promise.resolve(false); }
+    return TG.modal({
+      title: '🗑 명단에서 삭제',
+      message: '“' + m.mainName + '” 님의 본캐와 부캐 ' + m.subs.length + '개를 명단에서 지울까요?\n지우면 되돌릴 수 없어요.',
+      okText: '삭제', danger: true
+    }).then(function (r) {
+      if (!r.ok) return false;
+      return store.removeMember(uid).then(function () {
+        store.ownRemove(uid);
+        if (editingUid === uid) clearForm();
+        refreshStatus();
+        TG.toast('명단에서 삭제했어요');
+        return true;
+      }).catch(function (e) {
+        console.warn(e);
+        TG.toast('삭제 실패: ' + ((e && e.message) || '연결을 확인해 주세요'), 'bad');
+        return false;
       });
     });
   };
@@ -326,6 +345,14 @@
       TG.toast('본캐 닉네임을 적어 주세요', 'bad');
       els.mainName.focus();
       return;
+    }
+    /* 남의 항목은 PIN/본인 확인 전에는 저장 불가 */
+    if (editingUid) {
+      var target = store.findMember(editingUid);
+      if (target && !TG.canEdit(target)) {
+        TG.toast('등록한 본인만 수정할 수 있어요', 'bad');
+        return;
+      }
     }
     var subs = collectSubs();
     var seen = {};
@@ -428,6 +455,7 @@
     els.addSubBtn = $('addSubBtn');
     els.myStatus = $('myStatus');
     els.saveHint = $('saveHint');
+    els.deleteNote = $('deleteNote');
 
     buildRows([]);
 
@@ -438,6 +466,10 @@
       TG.toast('입력 칸을 비웠어요 (명단은 그대로)');
     });
     els.deleteBtn.addEventListener('click', function () {
+      if (!TG.isAdmin()) {
+        TG.toast('삭제는 길드 관리자(야동)만 할 수 있어요', 'bad');
+        return;
+      }
       var uid = editingUid || store.myUid();
       if (!uid) return;
       TG.deleteMemberFromForm(uid).then(function () { refreshStatus(); });

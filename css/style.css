@@ -243,6 +243,7 @@ textarea{resize:vertical;min-height:96px;line-height:1.6;font-size:13px}
 }
 .mc-actions button:hover{color:var(--txt);background:rgba(255,255,255,.09)}
 .mc-actions button.del:hover{color:var(--red);border-color:rgba(251,113,133,.4)}
+.mc-locked{margin:10px 0 0;font-size:11.5px;font-weight:700;color:var(--dim2)}
 
 /* job badge */
 .job-badge{

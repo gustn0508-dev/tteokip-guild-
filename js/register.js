@@ -5,8 +5,8 @@
   var TG = window.TG;
   var store = TG.store;
 
-  var DEFAULT_SUBS = 20;
-  var MAX_SUBS = 40;
+  var DEFAULT_SUBS = 1;
+  var MAX_SUBS = 60;
 
   var els = {};
   var saving = false;
@@ -27,24 +27,33 @@
     row.innerHTML =
       '<span class="idx">' + idx + '</span>' +
       '<input class="sub-name" type="text" maxlength="20" placeholder="부캐 닉네임" autocomplete="off" spellcheck="false">' +
-      '<select class="sub-job">' + jobOptions((data && data.job) || 'warrior') + '</select>' +
-      '<button type="button" class="row-del" title="이 칸 비우기">✕</button>';
+      '<input class="sub-job" type="text" maxlength="20" list="jobSuggestList" placeholder="직업 (예: 비숍)" autocomplete="off" spellcheck="false">' +
+      '<button type="button" class="row-del" title="이 칸 삭제">✕</button>';
     var nameEl = row.querySelector('.sub-name');
     var jobEl = row.querySelector('.sub-job');
     if (data && data.name) {
       nameEl.value = data.name;
       row.classList.add('filled');
     }
+    if (data && data.job) {
+      jobEl.value = TG.jobName(data.job);
+    }
     nameEl.addEventListener('input', function () {
       row.classList.toggle('filled', !!nameEl.value.trim());
       updateCount();
     });
     row.querySelector('.row-del').addEventListener('click', function () {
-      nameEl.value = '';
-      jobEl.value = 'warrior';
-      row.classList.remove('filled');
-      updateCount();
-      nameEl.focus();
+      if (els.subList.children.length > 1) {
+        row.remove();
+        renumber();
+        updateCount();
+      } else {
+        nameEl.value = '';
+        jobEl.value = '';
+        row.classList.remove('filled');
+        updateCount();
+        nameEl.focus();
+      }
     });
     return row;
   }
@@ -112,7 +121,7 @@
   function fillForm(m) {
     editingUid = m ? m.uid : '';
     els.mainName.value = m ? m.mainName : '';
-    els.mainJob.value = m ? (m.mainJob || 'etc') : 'warrior';
+    els.mainJob.value = m ? (m.mainJob ? TG.jobName(m.mainJob) : '') : '';
     els.roleSel.value = m ? (m.role || 'member') : 'member';
     els.pinInput.value = '';
     els.pinInput.placeholder = m && m.pinHash ? '새 PIN을 넣으면 바뀌어요 (비우면 유지)' : '비우면 누구나 수정 가능';
@@ -125,7 +134,7 @@
   function clearForm() {
     editingUid = '';
     els.mainName.value = '';
-    els.mainJob.value = 'warrior';
+    els.mainJob.value = '';
     els.roleSel.value = 'member';
     els.pinInput.value = '';
     els.pinInput.placeholder = '비우면 누구나 수정 가능';
@@ -310,7 +319,6 @@
     els.myStatus = $('myStatus');
     els.saveHint = $('saveHint');
 
-    els.mainJob.innerHTML = jobOptions('warrior');
     buildRows([]);
 
     els.addSubBtn.addEventListener('click', function () { addRow(null); });

@@ -50,9 +50,17 @@
         </label>
         <label class="field job-field">
           <span>본캐 직업</span>
-          <select id="mainJob"></select>
+          <input id="mainJob" type="text" maxlength="20" list="jobSuggestList" placeholder="예: 썬콜, 나로, 히어로" autocomplete="off" spellcheck="false">
         </label>
       </div>
+      <datalist id="jobSuggestList">
+        <option value="히어로"><option value="팔라딘"><option value="다크나이트">
+        <option value="불독"><option value="썬콜"><option value="비숍">
+        <option value="보우마스터"><option value="신궁">
+        <option value="나이트로드"><option value="섀도어">
+        <option value="바이퍼"><option value="캡틴">
+        <option value="전사"><option value="마법사"><option value="궁수"><option value="도적"><option value="해적">
+      </datalist>
 
       <div class="field-row">
         <label class="field grow">
@@ -66,12 +74,12 @@
       </div>
 
       <div class="sub-head">
-        <h3>🧙 부캐 칸 <span class="count" id="subCount">0 / 20</span></h3>
+        <h3>🧙 부캐 <span class="count" id="subCount">0명 입력 · 1칸</span></h3>
         <div class="sub-head-btns">
           <button id="addSubBtn" class="btn small gold">+ 부캐 추가</button>
         </div>
       </div>
-      <p class="desc small">닉네임만 적고 직업을 고르면 등록돼요. 빈 칸은 저장되지 않습니다.</p>
+      <p class="desc small">부캐가 더 있으면 '+ 부캐 추가' 버튼으로 1개씩 늘려 주세요. 빈 칸은 저장되지 않습니다.</p>
       <div id="subList" class="sub-list"></div>
 
       <div class="pin-box">

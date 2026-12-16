@@ -53,9 +53,9 @@
     var ql = query.toLowerCase();
     var mine = store.myUid() === m.uid;
     var roleCls = m.role === 'master' ? ' master' : m.role === 'submaster' ? ' submaster' : m.role === 'officer' ? ' officer' : '';
-    var roleTag = m.role === 'master' ? '<span class="role-tag master">👑 길마</span>'
-      : m.role === 'submaster' ? '<span class="role-tag submaster">⭐ 부길마</span>'
-      : m.role === 'officer' ? '<span class="role-tag officer">🛡️ 간부</span>' : '';
+    var roleTag = m.role === 'master' ? '<span class="role-tag master">길마</span>'
+      : m.role === 'submaster' ? '<span class="role-tag submaster">부길마</span>'
+      : m.role === 'officer' ? '<span class="role-tag officer">간부</span>' : '';
 
     var subsHtml = '';
     if (m.subs.length) {

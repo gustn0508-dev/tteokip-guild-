@@ -145,7 +145,7 @@
         if (!winners.length) { winnerList.innerHTML = ''; return; }
         winnerList.innerHTML = winners.map(function (w, i) {
           return '<div class="winner-row"><span class="rk">' + (i + 1) + '번째</span><span class="nm">' + TG.esc(w.name) + '</span>' +
-            '<span class="job-badge job-' + TG.job(w.job).id + '">' + TG.job(w.job).emoji + ' ' + TG.esc(TG.jobName(w.job)) + '</span></div>';
+            '<span class="job-badge job-' + TG.job(w.job).id + '">' + TG.esc(TG.jobName(w.job)) + '</span></div>';
         }).join('');
       }
 

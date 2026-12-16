@@ -91,7 +91,7 @@
           html += '<div class="pick-group">' +
             '<label class="pick-member"><input type="checkbox" data-grp="' + TG.esc(m.uid) + '"' + (allOn ? ' checked' : '') + ' data-some="' + (someOn && !allOn ? 1 : 0) + '">' +
             '<b>' + TG.esc(m.mainName) + '</b>' + TG.jobBadge(m.mainJob) +
-            (m.role === 'master' ? '<span class="role-tag master">👑</span>' : m.role === 'submaster' ? '<span class="role-tag submaster">⭐</span>' : m.role === 'officer' ? '<span class="role-tag officer">🛡️</span>' : '') +
+            (m.role === 'master' ? '<span class="role-tag master">길마</span>' : m.role === 'submaster' ? '<span class="role-tag submaster">부길마</span>' : m.role === 'officer' ? '<span class="role-tag officer">간부</span>' : '') +
             '</label>';
           if (includeSubs && m.subs.length) {
             html += '<div class="pick-subs">' + m.subs.map(function (s, i) {

@@ -44,12 +44,12 @@
         var lanes = Math.max(st.horses.length, 1);
         var wrapW = cv.parentElement.clientWidth - 12;
         st.W = Math.max(wrapW, 300);
-        st.H = Math.round(Math.min(Math.max(st.W * 0.66, 320), 480));
+        st.H = Math.round(Math.min(Math.max(st.W * 0.66, 320), 540));
         st.cx = st.W / 2;
         st.cy = st.H / 2;
-        var margin = 18;
+        var margin = 26;
         st.R = Math.max((st.H - margin * 2) / 2, 90);
-        st.gap = lanes > 1 ? Math.min(13, Math.max(6, (st.R - 56) / (lanes - 1))) : 13;
+        st.gap = lanes > 1 ? Math.min(18, Math.max(6, (st.R - 58) / (lanes - 1))) : 18;
         st.hStraight = Math.max((st.W - 2 * st.R - margin * 2) / 2, 24);
         st.Rref = st.R - (lanes - 1) * st.gap / 2;
         st.trackLen = perimeter(st.Rref);
@@ -196,13 +196,13 @@
         g.fillStyle = 'rgba(231,236,245,.8)';
         g.font = 'bold 11px sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-        g.fillText('START / FINISH', fx + cellH, yTop - 6);
+        g.fillText('START / FINISH', fx + cellH, yTop - 5);
 
         /* 말들 */
         var leader = leaderHorse();
         st.horses.forEach(function (h, i) {
           var p = posAt(i, fracOf(h));
-          var halo = Math.max(8, st.gap * 0.62);
+          var halo = Math.max(8, st.gap * 0.6);
           g.save();
           g.translate(p.x, p.y);
 
@@ -220,7 +220,7 @@
 
           /* 진행 방향으로 회전 (🏇 기본이 왼쪽을 봄) */
           g.rotate(p.ang + Math.PI);
-          g.font = Math.round(Math.max(12, st.gap * 1.15)) + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
+          g.font = Math.round(Math.max(12, st.gap * 1.1)) + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
           g.textAlign = 'center'; g.textBaseline = 'middle';
           g.globalAlpha = h.finished ? 0.55 : 1;
           g.fillText('🏇', 0, 1);

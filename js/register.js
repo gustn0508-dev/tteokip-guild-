@@ -71,9 +71,9 @@
     updateCount();
   }
 
-  /* ══════════ 직업 선택 팝업 (14개 세부 직업 · 아이폰 datalist 대체) ══════════ */
+  /* ══════════ 직업 선택 팝업 (15개 세부 직업 · 아이폰 datalist 대체) ══════════ */
   var JOB_GROUPS = [
-    { key: 'warrior', name: '전사',   jobs: ['히어로', '팔라딘', '다크나이트'] },
+    { key: 'warrior', name: '전사',   jobs: ['히어로', '팔라딘', '다크나이트', '아란'] },
     { key: 'archer',  name: '궁수',   jobs: ['신궁', '보우마스터'] },
     { key: 'mage',    name: '마법사', jobs: ['불독', '썬콜', '비숍', '에반'] },
     { key: 'pirate',  name: '해적',   jobs: ['바이퍼', '캡틴'] },

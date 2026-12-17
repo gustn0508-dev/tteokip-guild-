@@ -635,7 +635,8 @@
         /* 투표 버튼 */
         var myP = null;
         for (var i = 0; i < st.players.length; i++) if (st.players[i].name === me) { myP = st.players[i]; break; }
-        var canVote = (st.phase === 'vote' && sp === 'pick' && !!me && (!myP || myP.alive));
+        var isOut = !!me && (st.outNames || []).indexOf(me) >= 0;
+        var canVote = (st.phase === 'vote' && sp === 'pick' && !!me && !isOut && (!myP || myP.alive));
         els.oeOdd.disabled = !canVote;
         els.oeEven.disabled = !canVote;
         els.oeOdd.className = 'oe-vbtn odd' + (mine === 'odd' ? ' on' : '');
@@ -646,6 +647,7 @@
           msg = '라운드가 시작되면 내 닉네임을 골라 홀/짝을 눌러 주세요.';
         } else if (st.phase === 'vote') {
           if (!me) { msg = '👆 내 닉네임을 먼저 골라 주세요'; bad = true; }
+          else if (isOut) { msg = '💀 ' + me + '님은 이미 탈락 — 이번 라운드는 관전이에요'; bad = true; }
           else if (myP && !myP.alive) { msg = '💀 ' + me + '님은 ' + (myP.out ? myP.out + '라운드에서 탈락' : '탈락') + ' — 이번 라운드는 관전이에요'; bad = true; }
           else if (sp === 'shuffle') { msg = '컵이 다 섞이면 투표할 수 있어요'; }
           else if (mine) { msg = (mine === 'odd' ? '🔵 홀' : '🔴 짝') + ' 투표 완료 — 한 번 더 누르면 취소돼요'; }

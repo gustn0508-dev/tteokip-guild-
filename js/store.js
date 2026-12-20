@@ -71,22 +71,8 @@
       this._connect();
       this._connectPresence();
       this._startPoll();
-      /* 배지 클릭 시 접속자 바 잠시 강조 */
-      try {
-        var nb = document.getElementById('netBadge');
-        if (nb && !this._netBadgeBound) {
-          this._netBadgeBound = true;
-          nb.addEventListener('click', function () {
-            var bar = document.getElementById('onlineBar');
-            if (!bar || bar.hidden) return;
-            bar.classList.remove('pulse');
-            try { void bar.offsetWidth; } catch (_) {}
-            bar.classList.add('pulse');
-            clearTimeout(store._pulseTimer);
-            store._pulseTimer = setTimeout(function () { bar.classList.remove('pulse'); }, 1000);
-          });
-        }
-      } catch (_) {}
+      /* 배지 클릭 → 실시간 접속자 팝업 */
+      this._bindOnlinePop();
       return this;
     },
 
@@ -116,18 +102,85 @@
       } else {
         el.textContent = '⚠ 오프라인'; el.className = 'net-badge off'; el.title = '실시간 연결 상태';
       }
-      this._paintOnlineBar();
+      this._paintOnlinePop();
     },
 
-    /* ── 접속자 닉네임 바 (textContent만 사용 — XSS 방지) ── */
-    _paintOnlineBar: function () {
-      var bar = document.getElementById('onlineBar');
-      var box = document.getElementById('onlineNames');
-      if (!bar || !box) return;
+    /* ── 접속자 팝업 바인딩 (배지 클릭 · 키보드 · 닫기) ── */
+    _bindOnlinePop: function () {
+      if (this._onlinePopBound) return;
+      var self = this;
+      var nb = document.getElementById('netBadge');
+      var pop = document.getElementById('onlinePop');
+      if (!nb || !pop) return;
+      this._onlinePopBound = true;
+      nb.addEventListener('click', function () { self._toggleOnlinePop(); });
+      /* <button>이 아닌 요소여도 Enter/Space로 열고 닫히게 (버튼은 기본 동작으로 click 발생) */
+      nb.addEventListener('keydown', function (e) {
+        if (nb.tagName === 'BUTTON') return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          self._toggleOnlinePop();
+        }
+      });
+      pop.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('[data-onlineclose]') : null;
+        if (t) self._closeOnlinePop();
+      });
+      document.addEventListener('keydown', function (e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && !pop.hidden) self._closeOnlinePop();
+      });
+    },
+
+    _toggleOnlinePop: function () {
+      var pop = document.getElementById('onlinePop');
+      if (!pop) return;
+      if (pop.hidden) this._openOnlinePop(); else this._closeOnlinePop();
+    },
+
+    _openOnlinePop: function () {
+      var pop = document.getElementById('onlinePop');
+      if (!pop) return;
+      pop.hidden = false;
+      var nb = document.getElementById('netBadge');
+      if (nb) nb.setAttribute('aria-expanded', 'true');
+      this._paintOnlinePop();
+      try {
+        var x = pop.querySelector('.online-pop-x');
+        if (x && x.focus) x.focus({ preventScroll: true });
+      } catch (_) {}
+    },
+
+    _closeOnlinePop: function () {
+      var pop = document.getElementById('onlinePop');
+      if (!pop || pop.hidden) return;
+      var hadFocus = false;
+      try { hadFocus = !!(document.activeElement && pop.contains(document.activeElement)); } catch (_) {}
+      pop.hidden = true;
+      var nb = document.getElementById('netBadge');
+      if (nb) {
+        nb.setAttribute('aria-expanded', 'false');
+        if (hadFocus) { try { nb.focus({ preventScroll: true }); } catch (_) {} }
+      }
+    },
+
+    /* ── 접속자 팝업 내용 (열린 채로 presence가 바뀌면 즉시 갱신 · textContent만 사용 — XSS 방지) ── */
+    _paintOnlinePop: function () {
+      var pop = document.getElementById('onlinePop');
+      var title = document.getElementById('onlinePopTitle');
+      var box = document.getElementById('onlinePopList');
+      if (!pop || !title || !box) return;
       var list = Array.isArray(this.onlineList) ? this.onlineList : [];
+      var online = this.net === 'online';
+      if (online) title.textContent = '🟢 지금 접속 중 · ' + list.length + '명';
+      else if (this.net === 'connecting') title.textContent = '🟡 연결 중…';
+      else if (this.net === 'local') title.textContent = '⚠ 로컬 모드';
+      else title.textContent = '⚠ 오프라인';
       while (box.firstChild) box.removeChild(box.firstChild);
-      if (!(this.net === 'online' && list.length > 0)) {
-        bar.hidden = true;
+      if (!online || list.length === 0) {
+        var empty = document.createElement('p');
+        empty.className = 'online-pop-empty';
+        empty.textContent = online ? '지금 확인되는 접속자가 없어요' : '실시간 연결 후 확인할 수 있어요';
+        box.appendChild(empty);
         return;
       }
       var anonCount = 0;
@@ -147,7 +200,6 @@
         ac.title = '닉네임을 아직 알리지 않은 접속자 ' + anonCount + '명';
         box.appendChild(ac);
       }
-      bar.hidden = false;
     },
 
     /* 접속자 목록 반영 (외부 테스트/디버그용으로도 열어 둠) */

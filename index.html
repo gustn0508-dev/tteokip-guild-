@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b0f17">
 <meta name="description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 이벤트용 미니게임 7종">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%89%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=20261220a">
+<link rel="stylesheet" href="css/style.css?v=20261220b">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -21,15 +21,10 @@
     </div>
   </div>
   <div class="head-right">
-    <span id="netBadge" class="net-badge off" title="실시간 연결 상태">연결 중…</span>
+    <button type="button" id="netBadge" class="net-badge off" title="실시간 연결 상태" aria-haspopup="dialog" aria-expanded="false" aria-label="실시간 접속자 목록 보기">연결 중…</button>
     <button id="sfxBtn" class="icon-btn" title="효과음 켜기/끄기" aria-label="효과음">🔊</button>
   </div>
 </header>
-
-<div id="onlineBar" class="online-bar" hidden aria-live="polite">
-  <span class="online-label">🟢 접속 중</span>
-  <div id="onlineNames" class="online-names"></div>
-</div>
 
 <nav class="tabs" id="tabs">
   <button class="tab active" data-tab="register">📝 내 캐릭터</button>
@@ -211,6 +206,19 @@
   </div>
 </div>
 
+<!-- 실시간 접속자 팝업 (상단 배지 클릭 시 열림) -->
+<div id="onlinePop" class="online-pop" hidden>
+  <div class="online-pop-back" data-onlineclose="1"></div>
+  <div class="online-pop-box" role="dialog" aria-modal="true" aria-label="실시간 접속자 목록">
+    <div class="online-pop-head">
+      <b id="onlinePopTitle">🟢 지금 접속 중</b>
+      <button type="button" class="online-pop-x" data-onlineclose="1">닫기</button>
+    </div>
+    <div id="onlinePopList" class="online-pop-list"></div>
+    <p class="online-pop-foot">미등록 방문자나 새로고침 전 기기는 ‘익명’으로 표시돼요</p>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <div id="modal" class="modal" hidden>
@@ -227,7 +235,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js?v=20261217b"></script>
-<script src="js/store.js?v=20261220a"></script>
+<script src="js/store.js?v=20261220b"></script>
 <script src="js/register.js?v=20261217b"></script>
 <script src="js/roster.js?v=20261217b"></script>
 <script src="js/games-core.js?v=20261217b"></script>

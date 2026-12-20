@@ -33,6 +33,7 @@
     mode: 'local',        // 'cloud' | 'local'
     net: 'connecting',    // 'online' | 'offline' | 'local'
     online: 0,            // 지금 접속 중인 사람 수 (0 = 아직 모름)
+    onlineList: [],       // 지금 접속 중인 사람 [{ key, name, uid, isMe }]
     members: [],
     history: [],
     _rListeners: [],
@@ -41,6 +42,9 @@
     _channel: null,
     _dbChannel: null,
     _onlineChannel: null,
+    _onlineSubscribed: false,
+    _onlineTrackedSig: '',
+    _onlineAt: '',
     _sessionKey: '',
     _lastFetchOk: false,
     _lastSaveAt: 0,
@@ -67,6 +71,22 @@
       this._connect();
       this._connectPresence();
       this._startPoll();
+      /* 배지 클릭 시 접속자 바 잠시 강조 */
+      try {
+        var nb = document.getElementById('netBadge');
+        if (nb && !this._netBadgeBound) {
+          this._netBadgeBound = true;
+          nb.addEventListener('click', function () {
+            var bar = document.getElementById('onlineBar');
+            if (!bar || bar.hidden) return;
+            bar.classList.remove('pulse');
+            try { void bar.offsetWidth; } catch (_) {}
+            bar.classList.add('pulse');
+            clearTimeout(store._pulseTimer);
+            store._pulseTimer = setTimeout(function () { bar.classList.remove('pulse'); }, 1000);
+          });
+        }
+      } catch (_) {}
       return this;
     },
 
@@ -75,10 +95,15 @@
       var el = document.getElementById('netBadge');
       if (!el) return;
       var s = this.net;
+      var list = Array.isArray(this.onlineList) ? this.onlineList : [];
       if (s === 'online') {
         if (this.online > 0) {
           el.textContent = '● 실시간 · ' + this.online + '명';
-          el.title = '지금 떡잎.GG에 접속 중인 사람 ' + this.online + '명';
+          var names = list.map(function (p) {
+            return String((p && p.name) || '익명') + (p && p.isMe ? ' (나)' : '');
+          });
+          el.title = '지금 떡잎.GG에 접속 중인 사람 ' + this.online + '명' +
+            (names.length ? ' — ' + names.join(', ') : '');
         } else {
           el.textContent = '● 실시간 연결';
           el.title = '실시간 연결 상태';
@@ -91,6 +116,45 @@
       } else {
         el.textContent = '⚠ 오프라인'; el.className = 'net-badge off'; el.title = '실시간 연결 상태';
       }
+      this._paintOnlineBar();
+    },
+
+    /* ── 접속자 닉네임 바 (textContent만 사용 — XSS 방지) ── */
+    _paintOnlineBar: function () {
+      var bar = document.getElementById('onlineBar');
+      var box = document.getElementById('onlineNames');
+      if (!bar || !box) return;
+      var list = Array.isArray(this.onlineList) ? this.onlineList : [];
+      while (box.firstChild) box.removeChild(box.firstChild);
+      if (!(this.net === 'online' && list.length > 0)) {
+        bar.hidden = true;
+        return;
+      }
+      var anonCount = 0;
+      list.forEach(function (p) {
+        var name = String(p && p.name != null ? p.name : '').trim().slice(0, 24) || '익명';
+        if (name === '익명') { anonCount++; return; }
+        var chip = document.createElement('span');
+        chip.className = 'online-chip' + (p && p.isMe ? ' me' : '');
+        chip.textContent = name + (p && p.isMe ? ' (나)' : '');
+        chip.title = name + (p && p.isMe ? ' · 나' : '');
+        box.appendChild(chip);
+      });
+      if (anonCount > 0) {
+        var ac = document.createElement('span');
+        ac.className = 'online-chip anon';
+        ac.textContent = anonCount > 1 ? '익명 ×' + anonCount : '익명';
+        ac.title = '닉네임을 아직 알리지 않은 접속자 ' + anonCount + '명';
+        box.appendChild(ac);
+      }
+      bar.hidden = false;
+    },
+
+    /* 접속자 목록 반영 (외부 테스트/디버그용으로도 열어 둠) */
+    _setOnlineList: function (list) {
+      this.onlineList = Array.isArray(list) ? list.slice() : [];
+      this.online = this.onlineList.length;
+      this._paintNet();
     },
 
     _setNet: function (s) {
@@ -112,7 +176,11 @@
     onNet: function (fn) { this._nListeners.push(fn); },
     onRoster: function (fn) { this._rListeners.push(fn); },
     onHistory: function (fn) { this._hListeners.push(fn); },
-    _emitRoster: function () { var m = this.members; this._rListeners.forEach(function (fn) { try { fn(m); } catch (_) {} }); },
+    _emitRoster: function () {
+      var m = this.members;
+      this._rListeners.forEach(function (fn) { try { fn(m); } catch (_) {} });
+      this._trackPresence();
+    },
     _emitHistory: function () { var h = this.history; this._hListeners.forEach(function (fn) { try { fn(h); } catch (_) {} }); },
 
     /* ── 읽기 ── */
@@ -358,16 +426,39 @@
           .on('presence', { event: 'sync' }, function () {
             var st = {};
             try { st = self._onlineChannel.presenceState() || {}; } catch (_) { st = {}; }
-            var n = Object.keys(st).length;
-            if (n > 0) {
-              self._setOnline(n);
-              if (self.net === 'connecting') self._setNet('online');
-            }
+            var list = [];
+            Object.keys(st || {}).forEach(function (key) {
+              var arr = st[key];
+              if (!arr || !arr.length) return;
+              var meta = arr[arr.length - 1] || {};
+              var raw = meta.name == null ? '' : String(meta.name).trim();
+              var name = raw.slice(0, 24) || '익명';
+              list.push({
+                key: key,
+                name: name,
+                uid: meta.uid == null ? '' : String(meta.uid),
+                isMe: key === self.sessionKey()
+              });
+            });
+            list.sort(function (a, b) {
+              if (a.isMe !== b.isMe) return a.isMe ? -1 : 1;
+              var aa = a.name === '익명', bb = b.name === '익명';
+              if (aa !== bb) return aa ? 1 : -1;
+              if (aa && bb) return 0;
+              return a.name.localeCompare(b.name, 'ko');
+            });
+            self._setOnlineList(list);
+            if (list.length > 0 && self.net === 'connecting') self._setNet('online');
           })
           .subscribe(function (status) {
             if (status === 'SUBSCRIBED') {
-              try { self._onlineChannel.track({ online_at: new Date().toISOString() }); } catch (_) {}
+              self._onlineSubscribed = true;
+              self._trackPresence(true);
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              self._onlineSubscribed = false;
+              self._onlineTrackedSig = '';
+              self._onlineAt = '';
+              self._setOnlineList([]);
               self._setOnline(0);
             }
           });
@@ -385,13 +476,51 @@
       }, 30000);
     },
 
+    /* ── 접속자 닉네임 (Presence) ── */
+    myDisplayName: function () {
+      var uid = this.myUid();
+      var m = uid ? this.findMember(uid) : null;
+      if (m && m.mainName) return String(m.mainName).trim().slice(0, 24);
+      for (var i = 0; i < this.members.length; i++) {
+        var mm = this.members[i];
+        if (mm && mm.mainName && this.ownHas(mm.uid)) return String(mm.mainName).trim().slice(0, 24);
+      }
+      var raw = '';
+      try { raw = localStorage.getItem('tg_oddeven_me_v1') || ''; } catch (_) { raw = ''; }
+      if (raw) {
+        var s = raw;
+        try {
+          var j = JSON.parse(raw);
+          if (typeof j === 'string') s = j;
+        } catch (_) {}
+        s = String(s == null ? '' : s).trim().slice(0, 24);
+        if (s) return s;
+      }
+      return '';
+    },
+
+    _trackPresence: function (force) {
+      if (!this._onlineChannel || !this._onlineSubscribed) return;
+      var name = this.myDisplayName();
+      var uid = this.myUid() || '';
+      var sig = name + '|' + uid;
+      if (!force && sig === this._onlineTrackedSig) return;
+      if (!this._onlineAt) this._onlineAt = new Date().toISOString();
+      this._onlineTrackedSig = sig;
+      try {
+        var p = this._onlineChannel.track({ online_at: this._onlineAt, name: name || '익명', uid: uid });
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      } catch (_) {}
+    },
+
     /* ── 내 정보 ── */
     myUid: function () { return readLS(LS.myUid, ''); },
-    setMyUid: function (uid) { writeLS(LS.myUid, uid || ''); },
+    setMyUid: function (uid) { writeLS(LS.myUid, uid || ''); this._trackPresence(); },
     owned: function () { var o = readLS(LS.owned, []); return Array.isArray(o) ? o : []; },
     ownAdd: function (uid) {
       var o = this.owned();
       if (o.indexOf(uid) < 0) { o.push(uid); writeLS(LS.owned, o); }
+      this._trackPresence();
     },
     ownHas: function (uid) { return this.owned().indexOf(uid) >= 0; },
     ownRemove: function (uid) {

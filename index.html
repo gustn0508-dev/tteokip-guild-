@@ -3,37 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>떡잎.GG · 떡잎방범대 길드 명단 · 이벤트 미니게임</title>
+<title>떡잎.GG · 떡잎방범대 길드 명단</title>
 <meta name="theme-color" content="#0b0f17">
-<meta name="description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 이벤트용 미니게임 7종">
+<meta name="description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 실시간 공유">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="떡잎.GG">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="떡잎.GG · 떡잎방범대 길드 명단 · 이벤트 미니게임">
-<meta property="og:description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 이벤트용 미니게임 7종">
+<meta property="og:title" content="떡잎.GG · 떡잎방범대 길드 명단">
+<meta property="og:description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 실시간 공유">
 <meta property="og:url" content="https://gustn0508-dev.github.io/tteokip-guild-/">
-<meta property="og:image" content="https://gustn0508-dev.github.io/tteokip-guild-/assets/og-banner.jpg?v=20261223c">
+<meta property="og:image" content="https://gustn0508-dev.github.io/tteokip-guild-/assets/og-banner.jpg?v=20261223d">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="떡잎.GG — 떡잎방범대 · 소소월드 길드 명단">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="떡잎.GG · 떡잎방범대 길드 명단 · 이벤트 미니게임">
-<meta name="twitter:description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 이벤트용 미니게임 7종">
-<meta name="twitter:image" content="https://gustn0508-dev.github.io/tteokip-guild-/assets/og-banner.jpg?v=20261223c">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=20261223c">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261223c">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223c">
-<link rel="stylesheet" href="css/style.css?v=20261223c">
+<meta name="twitter:title" content="떡잎.GG · 떡잎방범대 길드 명단">
+<meta name="twitter:description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 실시간 공유">
+<meta name="twitter:image" content="https://gustn0508-dev.github.io/tteokip-guild-/assets/og-banner.jpg?v=20261223d">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=20261223d">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261223d">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223d">
+<link rel="stylesheet" href="css/style.css?v=20261223d">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
 
 <header class="top">
   <div class="brand">
-    <span class="logo"><img src="assets/logo.png?v=20261223c" alt="떡잎.GG 로고" width="40" height="40"></span>
+    <span class="logo"><img src="assets/logo.png?v=20261223d" alt="떡잎.GG 로고" width="40" height="40"></span>
     <div class="brand-text">
       <h1>떡잎.GG</h1>
-      <p>떡잎방범대 길드 명단 · 이벤트 미니게임</p>
+      <p>떡잎방범대 · 소소월드 길드 명단</p>
     </div>
   </div>
   <div class="head-right">
@@ -47,7 +47,7 @@
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="hero-rays" aria-hidden="true"></div>
   <div class="hero-inner">
-    <span class="hero-logo"><img src="assets/logo.png?v=20261223c" alt="" width="84" height="84"></span>
+    <span class="hero-logo"><img src="assets/logo.png?v=20261223d" alt="" width="84" height="84"></span>
     <div class="hero-copy">
       <p class="hero-title"><span class="t-white">떡잎</span><span class="t-gold">.GG</span></p>
       <div class="hero-rule" aria-hidden="true"></div>
@@ -59,8 +59,6 @@
 <nav class="tabs" id="tabs">
   <button class="tab active" data-tab="register">📝 내 캐릭터</button>
   <button class="tab" data-tab="roster">👥 길드원 명단</button>
-  <button class="tab" data-tab="games">🎮 미니게임</button>
-  <button class="tab" data-tab="history">📜 이벤트 기록</button>
 </nav>
 
 <main>
@@ -180,46 +178,10 @@
     <div id="rosterList" class="roster-list"></div>
   </section>
 
-  <!-- ══════════ 3. 이벤트 미니게임 ══════════ -->
-  <section class="panel" id="panel-games">
-    <div class="card picker-card">
-      <div class="card-head">
-        <h2>👥 미니게임 참가자</h2>
-        <span class="hint" id="pickerCount">0명 선택</span>
-      </div>
-      <div class="picker-tools">
-        <label class="chk"><input type="checkbox" id="includeSubs"> 부캐 포함해서 고르기</label>
-        <button class="btn small" id="selAllBtn">전체 선택</button>
-        <button class="btn small" id="selNoneBtn">전체 해제</button>
-      </div>
-      <div id="pickerBox" class="picker-box"></div>
-      <div class="custom-add">
-        <input id="customName" type="text" maxlength="16" placeholder="명단에 없는 사람 직접 추가 (예: 손님)" autocomplete="off">
-        <button class="btn small" id="customAddBtn">+ 추가</button>
-      </div>
-      <div id="pickerChips" class="picker-chips"></div>
-    </div>
-
-    <div class="game-grid" id="gameGrid"></div>
-    <div id="gamePanel" class="game-panel"></div>
-  </section>
-
-  <!-- ══════════ 4. 이벤트 기록 ══════════ -->
-  <section class="panel" id="panel-history">
-    <div class="card-head">
-      <h2>📜 이벤트 기록</h2>
-      <div class="head-actions">
-        <span class="hint" id="historyCount">0건</span>
-        <button class="btn small danger" id="clearHistoryBtn">🧹 전체 비우기</button>
-      </div>
-    </div>
-    <p class="desc">미니게임 결과가 자동으로 쌓여요. 길드원 모두가 같은 기록을 봅니다.</p>
-    <div id="historyList" class="history-list"></div>
-  </section>
 </main>
 
 <footer class="foot">
-  <img class="foot-logo" src="assets/logo.png?v=20261223c" alt="" width="18" height="18"> 떡잎방범대 · 소소월드 · 만든 사람 <b>야동</b> · 명단과 기록은 길드원끼리 실시간 공유됩니다
+  <img class="foot-logo" src="assets/logo.png?v=20261223d" alt="" width="18" height="18"> 떡잎방범대 · 소소월드 · 만든 사람 <b>야동</b> · 명단은 길드원끼리 실시간 공유됩니다
 </footer>
 
 <!-- 직업 선택 팝업 (15개 세부 직업 / 모바일 datalist 대체) -->
@@ -264,19 +226,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=20261217b"></script>
-<script src="js/store.js?v=20261220b"></script>
-<script src="js/register.js?v=20261217b"></script>
-<script src="js/roster.js?v=20261217b"></script>
-<script src="js/games-core.js?v=20261217b"></script>
-<script src="js/game-roulette.js?v=20261217b"></script>
-<script src="js/game-ladder.js?v=20261217b"></script>
-<script src="js/game-horse.js?v=20261217c"></script>
-<script src="js/game-pinball.js?v=20261217b"></script>
-<script src="js/game-team.js?v=20261217b"></script>
-<script src="js/game-dice.js?v=20261217b"></script>
-<script src="js/game-oddeven.js?v=20261217o"></script>
-<script src="js/history.js?v=20261217b"></script>
-<script src="js/app.js?v=20261217b"></script>
+<script src="js/config.js?v=20261223d"></script>
+<script src="js/store.js?v=20261223d"></script>
+<script src="js/register.js?v=20261223d"></script>
+<script src="js/roster.js?v=20261223d"></script>
+<script src="js/app.js?v=20261223d"></script>
 </body>
 </html>

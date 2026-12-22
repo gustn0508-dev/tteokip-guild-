@@ -1,13 +1,12 @@
 /* ═══════════════════════════════════════════
-   store.js — Supabase 실시간 명단/기록 저장소
-   ─ maple_guild_event id=200 (명단) / id=201 (기록)
+   store.js — Supabase 실시간 명단 저장소
+   ─ maple_guild_event id=200 (명단)
    ═══════════════════════════════════════════ */
 (function () {
   var TG = window.TG;
 
   var LS = {
     members: 'tg_roster_cache_v1',
-    history: 'tg_history_cache_v1',
     myUid: 'tg_my_uid_v1',
     owned: 'tg_owned_v1',
     sel: 'tg_sel_v1',
@@ -35,9 +34,7 @@
     online: 0,            // 지금 접속 중인 사람 수 (0 = 아직 모름)
     onlineList: [],       // 지금 접속 중인 사람 [{ key, name, uid, isMe }]
     members: [],
-    history: [],
     _rListeners: [],
-    _hListeners: [],
     _nListeners: [],
     _channel: null,
     _dbChannel: null,
@@ -60,14 +57,10 @@
         console.warn('supabase init failed', e);
       }
       this.members = readLS(LS.members, []) || [];
-      this.history = readLS(LS.history, []) || [];
       if (!Array.isArray(this.members)) this.members = [];
-      if (!Array.isArray(this.history)) this.history = [];
       this._emitRoster();
-      this._emitHistory();
       this._setNet(this.mode === 'cloud' ? 'connecting' : 'local');
       this.refreshRoster();
-      this.refreshHistory();
       this._connect();
       this._connectPresence();
       this._startPoll();
@@ -227,13 +220,11 @@
 
     onNet: function (fn) { this._nListeners.push(fn); },
     onRoster: function (fn) { this._rListeners.push(fn); },
-    onHistory: function (fn) { this._hListeners.push(fn); },
     _emitRoster: function () {
       var m = this.members;
       this._rListeners.forEach(function (fn) { try { fn(m); } catch (_) {} });
       this._trackPresence();
     },
-    _emitHistory: function () { var h = this.history; this._hListeners.forEach(function (fn) { try { fn(h); } catch (_) {} }); },
 
     /* ── 읽기 ── */
     _fetchState: function (id) {
@@ -263,21 +254,6 @@
         self._lastFetchOk = false;
         self._setNet('offline');
         return self.members;
-      });
-    },
-
-    refreshHistory: function () {
-      var self = this;
-      if (!this.sb) return Promise.resolve(this.history);
-      return this._fetchState(TG.HISTORY_ID).then(function (st) {
-        var items = st && Array.isArray(st.items) ? st.items : [];
-        self.history = items.slice(0, 200);
-        writeLS(LS.history, self.history);
-        self._emitHistory();
-        return self.history;
-      }).catch(function (e) {
-        console.warn('history fetch failed', e && (e.message || e));
-        return self.history;
       });
     },
 
@@ -358,67 +334,6 @@
       return null;
     },
 
-    /* ── 쓰기: 기록 ── */
-    addHistory: function (entry) {
-      var self = this;
-      var baseP;
-      if (this.sb) {
-        baseP = this._fetchState(TG.HISTORY_ID).then(function (st) {
-          return st && Array.isArray(st.items) ? st.items.slice() : self.history.slice();
-        }).catch(function () { return self.history.slice(); });
-      } else {
-        baseP = Promise.resolve(this.history.slice());
-      }
-      return baseP.then(function (base) {
-        base.unshift(entry);
-        var list = base.slice(0, 150);
-        self.history = list;
-        writeLS(LS.history, list);
-        self._emitHistory();
-        if (!self.sb) return list;
-        return self.sb.from('maple_guild_event').upsert({
-          id: TG.HISTORY_ID,
-          state: { items: list, updatedAt: new Date().toISOString() },
-          updated_at: new Date().toISOString()
-        }).then(function (res) {
-          if (res.error) throw res.error;
-          self._broadcast('history', {});
-          return list;
-        });
-      });
-    },
-
-    removeHistory: function (id) {
-      var self = this;
-      var list = this.history.filter(function (h) { return h.id !== id; });
-      this.history = list;
-      writeLS(LS.history, list);
-      this._emitHistory();
-      if (!this.sb) return Promise.resolve(list);
-      return this.sb.from('maple_guild_event').upsert({
-        id: TG.HISTORY_ID, state: { items: list }, updated_at: new Date().toISOString()
-      }).then(function (res) {
-        if (res.error) throw res.error;
-        self._broadcast('history', {});
-        return list;
-      });
-    },
-
-    clearHistory: function () {
-      var self = this;
-      this.history = [];
-      writeLS(LS.history, []);
-      this._emitHistory();
-      if (!this.sb) return Promise.resolve([]);
-      return this.sb.from('maple_guild_event').upsert({
-        id: TG.HISTORY_ID, state: { items: [] }, updated_at: new Date().toISOString()
-      }).then(function (res) {
-        if (res.error) throw res.error;
-        self._broadcast('history', {});
-        return [];
-      });
-    },
-
     /* ── 실시간 ── */
     _broadcast: function (event, payload) {
       if (!this._channel) return;
@@ -432,7 +347,6 @@
         this._channel = this.sb.channel('tteokip-guild-v1', { config: { broadcast: { self: false } } });
         this._channel
           .on('broadcast', { event: 'roster' }, function () { self.refreshRoster(); })
-          .on('broadcast', { event: 'history' }, function () { self.refreshHistory(); })
           .subscribe(function (status) {
             if (status === 'SUBSCRIBED' && self._lastFetchOk) self._setNet('online');
           });
@@ -446,7 +360,6 @@
             var row = payload && (payload.new || payload.old);
             if (!row) return;
             if (Number(row.id) === TG.ROSTER_ID) self.refreshRoster();
-            else if (Number(row.id) === TG.HISTORY_ID) self.refreshHistory();
           });
         this._dbChannel.subscribe();
       } catch (e) {
@@ -536,17 +449,6 @@
       for (var i = 0; i < this.members.length; i++) {
         var mm = this.members[i];
         if (mm && mm.mainName && this.ownHas(mm.uid)) return String(mm.mainName).trim().slice(0, 24);
-      }
-      var raw = '';
-      try { raw = localStorage.getItem('tg_oddeven_me_v1') || ''; } catch (_) { raw = ''; }
-      if (raw) {
-        var s = raw;
-        try {
-          var j = JSON.parse(raw);
-          if (typeof j === 'string') s = j;
-        } catch (_) {}
-        s = String(s == null ? '' : s).trim().slice(0, 24);
-        if (s) return s;
       }
       return '';
     },

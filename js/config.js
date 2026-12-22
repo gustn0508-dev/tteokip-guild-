@@ -17,7 +17,6 @@ window.addEventListener('unhandledrejection', function (e) {
 TG.SB_URL = 'https://ltrnrycmcmsvjbfcwagj.supabase.co';
 TG.SB_KEY = 'sb_publishable_9xZu9mLwK2Z9mQSVHly8yA_Yc6s45sK';
 TG.ROSTER_ID = 200;    // 길드원 명단 전용 행 (기존 1,2,90~99,196~198과 겹치지 않음)
-TG.HISTORY_ID = 201;   // 이벤트 결과 기록 전용 행
 
 /* ── 권한 ── */
 TG.ADMIN_MAIN_NAME = '야동';   // 길드 관리자 — 항목 삭제 권한은 이 본캐에게만
@@ -275,15 +274,6 @@ TG.sfx = (function () {
     go: function () { beep(320, 0.18, 'sawtooth', 0.05); }
   };
 })();
-
-/* ── 결과 텍스트 만들기 ── */
-TG.resultText = function (title, lines) {
-  var out = ['🎉 떡잎방범대 이벤트 🎉', title, '🕐 ' + TG.fmtTime(Date.now())];
-  out = out.concat(lines || []);
-  out.push('');
-  out.push('— 떡잎방범대 길드 명단 · 미니게임');
-  return out.join('\n');
-};
 
 /* 화면 맨 위로 부드럽게 */
 TG.scrollTop = function () {

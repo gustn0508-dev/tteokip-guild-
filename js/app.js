@@ -3,9 +3,14 @@
    ═══════════════════════════════════════════ */
 (function () {
   var TG = window.TG;
+  var VALID_TABS = ['register', 'roster'];
   var currentTab = 'register';
 
+  function isValidTab(name) { return VALID_TABS.indexOf(name) >= 0; }
+
   function showTab(name) {
+    /* 옛 해시(#games, #history 등)나 모르는 값은 내 캐릭터 탭으로 안전하게 돌린다 */
+    if (!isValidTab(name)) name = 'register';
     currentTab = name;
     var tabs = document.querySelectorAll('.tab');
     for (var i = 0; i < tabs.length; i++) {
@@ -19,8 +24,6 @@
       if (window.location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     } catch (_) {}
     if (name === 'roster' && TG.roster) TG.roster.render();
-    if (name === 'games' && TG.picker) TG.picker.render();
-    if (name === 'history' && TG.historyTab) TG.historyTab.render();
     if (name === 'register' && TG.register) TG.register.refreshStatus();
   }
   TG.showTab = showTab;
@@ -64,21 +67,21 @@
 
     try { TG.register.init(); } catch (e) { console.error('register init', e); window.__errors.push('register: ' + e.message); }
     try { TG.roster.init(); } catch (e) { console.error('roster init', e); window.__errors.push('roster: ' + e.message); }
-    try { TG.gamesCore.init(); } catch (e) { console.error('games init', e); window.__errors.push('games: ' + e.message); }
-    try { TG.historyTab.init(); } catch (e) { console.error('history init', e); window.__errors.push('history: ' + e.message); }
 
     document.getElementById('tabs').addEventListener('click', function (e) {
       var tab = e.target.closest('.tab');
       if (tab) { showTab(tab.getAttribute('data-tab')); TG.scrollTop(); }
     });
 
+    /* 처음 들어온 해시가 register/roster면 그 탭, 옛 #games/#history 등이면 register로 fallback */
     var hash = (location.hash || '').replace('#', '');
-    if (['register', 'roster', 'games', 'history'].indexOf(hash) >= 0) showTab(hash);
+    showTab(isValidTab(hash) ? hash : 'register');
 
     TG.app.showTab = showTab;
     window.addEventListener('hashchange', function () {
       var h = (location.hash || '').replace('#', '');
-      if (['register', 'roster', 'games', 'history'].indexOf(h) >= 0 && h !== currentTab) showTab(h);
+      if (isValidTab(h) && h !== currentTab) showTab(h);
+      else if (!isValidTab(h) && h !== currentTab) showTab('register');
     });
   }
 

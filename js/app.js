@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════ */
 (function () {
   var TG = window.TG;
-  var VALID_TABS = ['register', 'roster'];
+  var VALID_TABS = ['register', 'roster', 'stats', 'calc'];
   var currentTab = 'register';
 
   function isValidTab(name) { return VALID_TABS.indexOf(name) >= 0; }
@@ -24,6 +24,8 @@
       if (window.location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     } catch (_) {}
     if (name === 'roster' && TG.roster) TG.roster.render();
+    if (name === 'stats' && TG.stats) TG.stats.render();
+    if (name === 'calc' && TG.calc) TG.calc.render();
     if (name === 'register' && TG.register) TG.register.refreshStatus();
   }
   TG.showTab = showTab;
@@ -67,13 +69,15 @@
 
     try { TG.register.init(); } catch (e) { console.error('register init', e); window.__errors.push('register: ' + e.message); }
     try { TG.roster.init(); } catch (e) { console.error('roster init', e); window.__errors.push('roster: ' + e.message); }
+    try { TG.stats.init(); } catch (e) { console.error('stats init', e); window.__errors.push('stats: ' + e.message); }
+    try { TG.calc.init(); } catch (e) { console.error('calc init', e); window.__errors.push('calc: ' + e.message); }
 
     document.getElementById('tabs').addEventListener('click', function (e) {
       var tab = e.target.closest('.tab');
       if (tab) { showTab(tab.getAttribute('data-tab')); TG.scrollTop(); }
     });
 
-    /* 처음 들어온 해시가 register/roster면 그 탭, 옛 #games/#history 등이면 register로 fallback */
+    /* 처음 들어온 해시가 register/roster/stats/calc면 그 탭, 모르는 값이면 register로 fallback */
     var hash = (location.hash || '').replace('#', '');
     showTab(isValidTab(hash) ? hash : 'register');
 

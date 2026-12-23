@@ -12,25 +12,25 @@
 <meta property="og:title" content="떡잎.GG · 떡잎방범대 길드 명단">
 <meta property="og:description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 실시간 공유">
 <meta property="og:url" content="https://gustn0508-dev.github.io/tteokip-guild-/">
-<meta property="og:image" content="https://gustn0508-dev.github.io/tteokip-guild-/assets/og-banner.jpg?v=20261223d">
+<meta property="og:image" content="https://gustn0508-dev.github.io/tteokip-guild-/assets/og-banner.jpg?v=20261223e">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="떡잎.GG — 떡잎방범대 · 소소월드 길드 명단">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="떡잎.GG · 떡잎방범대 길드 명단">
 <meta name="twitter:description" content="떡잎방범대 길드원 명단(본캐·부캐·직업) 등록과 실시간 공유">
-<meta name="twitter:image" content="https://gustn0508-dev.github.io/tteokip-guild-/assets/og-banner.jpg?v=20261223d">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=20261223d">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261223d">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223d">
-<link rel="stylesheet" href="css/style.css?v=20261223d">
+<meta name="twitter:image" content="https://gustn0508-dev.github.io/tteokip-guild-/assets/og-banner.jpg?v=20261223e">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png?v=20261223e">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=20261223e">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261223e">
+<link rel="stylesheet" href="css/style.css?v=20261223e">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
 
 <header class="top">
   <div class="brand">
-    <span class="logo"><img src="assets/logo.png?v=20261223d" alt="떡잎.GG 로고" width="40" height="40"></span>
+    <span class="logo"><img src="assets/logo.png?v=20261223e" alt="떡잎.GG 로고" width="40" height="40"></span>
     <div class="brand-text">
       <h1>떡잎.GG</h1>
       <p>떡잎방범대 · 소소월드 길드 명단</p>
@@ -47,7 +47,7 @@
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="hero-rays" aria-hidden="true"></div>
   <div class="hero-inner">
-    <span class="hero-logo"><img src="assets/logo.png?v=20261223d" alt="" width="84" height="84"></span>
+    <span class="hero-logo"><img src="assets/logo.png?v=20261223e" alt="" width="84" height="84"></span>
     <div class="hero-copy">
       <p class="hero-title"><span class="t-white">떡잎</span><span class="t-gold">.GG</span></p>
       <div class="hero-rule" aria-hidden="true"></div>
@@ -59,6 +59,8 @@
 <nav class="tabs" id="tabs">
   <button class="tab active" data-tab="register">📝 내 캐릭터</button>
   <button class="tab" data-tab="roster">👥 길드원 명단</button>
+  <button class="tab" data-tab="stats">📊 길드 통계</button>
+  <button class="tab" data-tab="calc">🧮 큐브·기댓값</button>
 </nav>
 
 <main>
@@ -178,10 +180,211 @@
     <div id="rosterList" class="roster-list"></div>
   </section>
 
+  <!-- ══════════ 3. 길드 통계 (실시간 자동 업데이트) ══════════ -->
+  <section class="panel" id="panel-stats">
+    <div class="skpi-grid" id="statsKpi" aria-live="polite"></div>
+
+    <div class="stats-grid">
+      <div class="stats-col">
+        <div class="card stats-card">
+          <div class="card-head">
+            <h2>🧭 직업군별 분포</h2>
+            <span class="hint" id="statsGroupHint"></span>
+          </div>
+          <div class="stg-legend" aria-hidden="true">
+            <span><i class="lg-main"></i>본캐</span>
+            <span><i class="lg-sub"></i>부캐</span>
+            <span class="hint">막대 = 전체 캐릭터 중 비율</span>
+          </div>
+          <div class="stg-list" id="statsGroups"></div>
+        </div>
+
+        <div class="card stats-card">
+          <div class="card-head">
+            <h2>🔎 세부 직업 TOP 10</h2>
+            <span class="hint">본캐 + 부캐 합산</span>
+          </div>
+          <div class="stj-list" id="statsJobs"></div>
+        </div>
+      </div>
+
+      <div class="stats-col">
+        <div class="card stats-card">
+          <div class="card-head">
+            <h2>🏅 직위별 분포</h2>
+            <span class="hint">등록 길드원 기준</span>
+          </div>
+          <div class="str-list" id="statsRoles"></div>
+        </div>
+
+        <div class="card stats-card">
+          <div class="card-head">
+            <h2>🧙 부캐 보유 TOP 10</h2>
+            <span class="hint">부캐 수 기준</span>
+          </div>
+          <div class="sts-list" id="statsTopSubs"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-live" id="statsLive">
+      <span class="stats-dot" aria-hidden="true"></span>
+      <span id="statsLiveText">● 실시간 연동 중</span>
+      <span class="hint" id="statsUpdated">마지막 갱신 --:--:--</span>
+    </div>
+  </section>
+
+  <!-- ══════════ 4. 큐브·기댓값 계산기 (소소월드 테스트 월드 2026.12.22 패치노트) ══════════ -->
+  <section class="panel" id="panel-calc">
+    <div class="card calc-card">
+      <div class="card-head">
+        <h2>🧮 큐브 기댓값 계산기</h2>
+        <span class="hint">소소월드 테스트 월드 · 2026.12.22 패치노트</span>
+      </div>
+      <p class="desc">큐브·부위·등급·목표 옵션을 고르면 1회 확률, 평균 필요 개수, 예상 비용과 50%·90%·95% 확률 컷을 바로 계산해요.</p>
+
+      <div class="calc-form" id="calcForm">
+        <div class="calc-field">
+          <span class="calc-lbl">큐브</span>
+          <div class="seg-group" id="calcCube" role="group" aria-label="큐브 선택">
+            <button type="button" class="seg on" data-cube="miracle">미라클 큐브</button>
+            <button type="button" class="seg" data-cube="suspicious">수상한 큐브</button>
+          </div>
+        </div>
+        <div class="calc-field">
+          <span class="calc-lbl">장비 부위</span>
+          <div class="seg-group" id="calcPart" role="group" aria-label="장비 부위 선택">
+            <button type="button" class="seg on" data-part="weapon">무기</button>
+            <button type="button" class="seg" data-part="armor">방어구·장신구</button>
+            <button type="button" class="seg" data-part="shoes">신발</button>
+          </div>
+        </div>
+        <div class="calc-field">
+          <span class="calc-lbl">등급</span>
+          <div class="seg-group" id="calcGrade" role="group" aria-label="등급 선택">
+            <button type="button" class="seg" data-grade="rare">레어</button>
+            <button type="button" class="seg" data-grade="epic">에픽</button>
+            <button type="button" class="seg on" data-grade="unique">유니크</button>
+          </div>
+        </div>
+        <label class="calc-field">
+          <span class="calc-lbl">목표 옵션</span>
+          <select id="calcTarget" aria-label="목표 옵션"></select>
+        </label>
+        <div class="calc-field">
+          <span class="calc-lbl">목표 줄 수</span>
+          <div class="seg-group" id="calcLines" role="group" aria-label="목표 줄 수">
+            <button type="button" class="seg" data-lines="1">1줄 이상</button>
+            <button type="button" class="seg on" data-lines="2">2줄 이상</button>
+            <button type="button" class="seg" data-lines="3">3줄</button>
+          </div>
+        </div>
+        <div class="calc-field">
+          <span class="calc-lbl">큐브 1개 가격 (만 메소)</span>
+          <input id="calcPrice" type="number" inputmode="numeric" min="1" step="10" value="500" aria-label="큐브 1개 가격 (만 메소)">
+          <div class="price-presets" id="calcPresets" role="group" aria-label="가격 프리셋"></div>
+        </div>
+        <label class="calc-toggle" id="calcIncludeWrap">
+          <input type="checkbox" id="calcIncludeUp">
+          <span id="calcIncludeLabel">등업 포함 · 레어 → 유니크 등업 비용 합산</span>
+        </label>
+      </div>
+      <p class="calc-note" id="calcPartNote" hidden>※ 상의·한벌옷·하의는 전용 옵션이 섞여 있어 방어구·장신구 기준(모자·망토·귀고리·반지 등)보다 확률이 조금 낮아요.</p>
+
+      <div class="calc-result" id="calcResult" aria-live="polite"></div>
+    </div>
+
+    <div class="card calc-card" id="calcTableCard">
+      <div class="card-head">
+        <h2>📋 한눈에 보는 가격별 기댓값 표</h2>
+        <div class="head-actions">
+          <button type="button" class="btn small gold" data-calc-img="assets/cube-meso-table.png?v=20261223e" data-calc-dl="sosoworld_cube_meso_table.png" data-calc-title="큐브 메소 기댓값 표">🖼 기댓값 표 크게 보기</button>
+          <button type="button" class="btn small gold" data-calc-img="assets/cube-rates.png?v=20261223e" data-calc-dl="sosoworld_cube_rates.png" data-calc-title="큐브 장비별 옵션 확률 · 평균 큐브 수">🖼 확률표 크게 보기</button>
+        </div>
+      </div>
+      <p class="desc">120제 이상 기준 · 평균(기댓값) 기준이며 운에 따라 2~3배 이상 차이 날 수 있어요. 이미지 버튼으로 원본을 크게 보거나 다운로드할 수 있어요.</p>
+
+      <div class="cube-table-wrap">
+        <table class="cube-table" id="cubeTable1">
+          <caption>① 미라클 큐브 · 단일 구간 <small>등업 또는 옵션작 단일 구간 기준 · 방어구 = 전용 옵션 없는 모자·망토·귀고리·반지 등</small></caption>
+          <colgroup><col style="width:38%"><col style="width:14%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>
+          <thead><tr><th>목표 구간</th><th>평균 개수</th><th>500만</th><th>800만</th><th>1,000만</th></tr></thead>
+          <tbody>
+            <tr><td>레어 → 에픽 등업 (6.0%)</td><td class="c-mean">16.7개</td><td>8,333만</td><td>1.33억</td><td>1.67억</td></tr>
+            <tr><td>에픽 → 유니크 등업 (1.8%)</td><td class="c-mean">55.6개</td><td>2.78억</td><td>4.44억</td><td>5.56억</td></tr>
+            <tr><td>레어 → 유니크 누적</td><td class="c-mean">72.2개</td><td>3.61억</td><td>5.78억</td><td>7.22억</td></tr>
+            <tr><td>무기(유니크) · 유효 2줄</td><td class="c-mean">8.2개</td><td>4,102만</td><td>6,563만</td><td>8,203만</td></tr>
+            <tr><td>무기(유니크) · 공%/마% 2줄</td><td class="c-mean">118.6개</td><td>5.93억</td><td>9.49억</td><td>11.86억</td></tr>
+            <tr><td>무기(유니크) · 보공 10/15% 1줄</td><td class="c-mean">7.0개</td><td>3,511만</td><td>5,618만</td><td>7,022만</td></tr>
+            <tr><td>방어구(유니크) · 주+올% 2줄</td><td class="c-mean">12.6개</td><td>6,289만</td><td>1.01억</td><td>1.26억</td></tr>
+            <tr><td>방어구(유니크) · 주스탯% 2줄</td><td class="c-mean">47.3개</td><td>2.36억</td><td>3.78억</td><td>4.73억</td></tr>
+            <tr><td>방어구(에픽) · 주스탯% 2줄</td><td class="c-mean">45.7개</td><td>2.29억</td><td>3.66억</td><td>4.57억</td></tr>
+            <tr><td>신발(유니크) · 주+올% 2줄</td><td class="c-mean">16.9개</td><td>8,460만</td><td>1.35억</td><td>1.69억</td></tr>
+            <tr><td>신발(유니크) · 주스탯% 2줄</td><td class="c-mean">64.2개</td><td>3.21억</td><td>5.13억</td><td>6.42억</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cube-table-wrap">
+        <table class="cube-table" id="cubeTable2">
+          <caption>② 미라클 큐브 합산 · 레어 → 유니크 등업 + 2줄 <small>한 부위를 레어에서 시작해 목표 2줄까지 맞출 때 드는 총 평균 비용</small></caption>
+          <colgroup><col style="width:38%"><col style="width:14%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>
+          <thead><tr><th>통째로 목표</th><th>총 평균 개수</th><th>500만</th><th>800만</th><th>1,000만</th></tr></thead>
+          <tbody>
+            <tr><td>무기 · 레어→유니크 + 유효 2줄</td><td class="c-mean">80.4개</td><td>4.02억</td><td>6.43억</td><td>8.04억</td></tr>
+            <tr><td>무기 · 레어→유니크 + 공%/마% 2줄</td><td class="c-mean">190.8개</td><td>9.54억</td><td>15.27억</td><td>19.08억</td></tr>
+            <tr><td>방어구 · 레어→유니크 + 주+올% 2줄</td><td class="c-mean">84.8개</td><td>4.24억</td><td>6.78억</td><td>8.48억</td></tr>
+            <tr><td>방어구 · 레어→유니크 + 주스탯% 2줄</td><td class="c-mean">119.5개</td><td>5.97억</td><td>9.56억</td><td>11.95억</td></tr>
+            <tr><td>신발 · 레어→유니크 + 주스탯% 2줄</td><td class="c-mean">136.4개</td><td>6.82억</td><td>10.91억</td><td>13.64억</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cube-table-wrap">
+        <table class="cube-table" id="cubeTable3">
+          <caption>③ 수상한 큐브 · 에픽 비교 <small>에픽 → 유니크 등업 불가 · 잡옵이 많아 2줄 확률은 미라클의 1/30~1/40</small></caption>
+          <colgroup><col style="width:38%"><col style="width:14%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>
+          <thead><tr><th>목표 구간 (수큐)</th><th>평균 개수</th><th>100만</th><th>300만</th><th>500만</th></tr></thead>
+          <tbody>
+            <tr><td>레어 → 에픽 등업 (4.5%)</td><td class="c-mean">22.2개</td><td>2,222만</td><td>6,667만</td><td>1.11억</td></tr>
+            <tr><td>무기(에픽) · 공%/마% 1줄+</td><td class="c-mean">24.6개</td><td>2,457만</td><td>7,371만</td><td>1.23억</td></tr>
+            <tr><td>무기(에픽) · 공%/마% 2줄+</td><td class="c-mean">1,785.7개</td><td>17.86억</td><td>53.57억</td><td>89.29억</td></tr>
+            <tr><td>방어구(에픽) · 주스탯% 1줄+</td><td class="c-mean">24.2개</td><td>2,415만</td><td>7,246만</td><td>1.21억</td></tr>
+            <tr><td>방어구(에픽) · 주스탯% 2줄+</td><td class="c-mean">1,724.1개</td><td>17.24억</td><td>51.72억</td><td>86.21억</td></tr>
+            <tr><td>신발(에픽) · 주스탯% 1줄+</td><td class="c-mean">28.1개</td><td>2,809만</td><td>8,427만</td><td>1.40억</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="calc-note">※ 표와 위 계산기는 같은 2026.12.22 패치 확률 상수로 계산했어요. 반올림 때문에 끝자리가 조금 다를 수 있어요.</p>
+    </div>
+
+    <details class="card calc-card calc-seq" id="calcSeq">
+      <summary>🎯 일반 연속 성공 확률 계산기 <span class="hint">예: 30% 5연속 → 0.243%, 약 412회</span></summary>
+      <div class="calc-seq-body">
+        <div class="calc-seq-grid">
+          <label class="calc-field">
+            <span class="calc-lbl">성공 확률 (%)</span>
+            <input id="seqP" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="30">
+          </label>
+          <label class="calc-field">
+            <span class="calc-lbl">연속 성공 횟수</span>
+            <input id="seqN" type="number" inputmode="numeric" min="1" max="20" step="1" value="5">
+          </label>
+          <label class="calc-field">
+            <span class="calc-lbl">1회 비용 (메소)</span>
+            <input id="seqCost" type="number" inputmode="numeric" min="0" step="1000" value="1000000">
+          </label>
+        </div>
+        <div class="calc-result" id="seqResult" aria-live="polite"></div>
+      </div>
+    </details>
+  </section>
+
 </main>
 
 <footer class="foot">
-  <img class="foot-logo" src="assets/logo.png?v=20261223d" alt="" width="18" height="18"> 떡잎방범대 · 소소월드 · 만든 사람 <b>야동</b> · 명단은 길드원끼리 실시간 공유됩니다
+  <img class="foot-logo" src="assets/logo.png?v=20261223e" alt="" width="18" height="18"> 떡잎방범대 · 소소월드 · 만든 사람 <b>야동</b> · 명단은 길드원끼리 실시간 공유됩니다
 </footer>
 
 <!-- 직업 선택 팝업 (15개 세부 직업 / 모바일 datalist 대체) -->
@@ -195,6 +398,19 @@
     </div>
     <div class="jobpick-groups" id="jobPickGroups"></div>
     <p class="jobpick-foot">목록에 없는 직업은 입력란에 직접 적어 주세요</p>
+  </div>
+</div>
+
+<!-- 큐브 이미지 크게 보기 (라이트박스 · 저장/공유용 원본) -->
+<div id="calcLightbox" class="calc-lb" hidden>
+  <div class="calc-lb-back" data-lbclose="1"></div>
+  <div class="calc-lb-box" role="dialog" aria-modal="true" aria-label="큐브 이미지 크게 보기">
+    <div class="calc-lb-head">
+      <b id="calcLbTitle">큐브 이미지</b>
+      <a id="calcLbDownload" class="btn small primary" href="assets/cube-meso-table.png?v=20261223e" download="sosoworld_cube_meso_table.png">⬇ 다운로드</a>
+      <button type="button" class="online-pop-x" data-lbclose="1">닫기</button>
+    </div>
+    <div class="calc-lb-imgwrap"><img id="calcLbImg" src="assets/cube-meso-table.png?v=20261223e" alt="큐브 기댓값 표 이미지"></div>
   </div>
 </div>
 
@@ -226,10 +442,12 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=20261223d"></script>
-<script src="js/store.js?v=20261223d"></script>
-<script src="js/register.js?v=20261223d"></script>
-<script src="js/roster.js?v=20261223d"></script>
-<script src="js/app.js?v=20261223d"></script>
+<script src="js/config.js?v=20261223e"></script>
+<script src="js/store.js?v=20261223e"></script>
+<script src="js/register.js?v=20261223e"></script>
+<script src="js/roster.js?v=20261223e"></script>
+<script src="js/stats.js?v=20261223e"></script>
+<script src="js/calc.js?v=20261223e"></script>
+<script src="js/app.js?v=20261223e"></script>
 </body>
 </html>
